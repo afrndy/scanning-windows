@@ -1,0 +1,23 @@
+.spin {
+    display: inline-block;
+    animation: winscan-spin 1s linear infinite;
+}
+
+@keyframes winscan-spin {
+    to { transform: rotate(360deg); }
+}
+
+.table-clickable tbody tr[data-href] {
+    cursor: pointer;
+}
+
+.diagnosis-list {
+    margin: 0;
+    padding-left: 1rem;
+    max-width: 22rem;
+    font-size: 0.8125rem;
+}
+
+.diagnosis-list li + li {
+    margin-top: 0.125rem;
+}

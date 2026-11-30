@@ -1,0 +1,17 @@
+* text=auto eol=lf
+
+*.blade.php diff=html
+*.css diff=css
+*.html diff=html
+*.md diff=markdown
+*.php diff=php
+
+/.github export-ignore
+CHANGELOG.md export-ignore
+.styleci.yml export-ignore
+
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Authenticode signature covers the exact bytes; never let git rewrite line endings.
+resources/scripts/WinScan.ps1 -text
