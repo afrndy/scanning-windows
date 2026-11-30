@@ -166,6 +166,14 @@ public/assets/images/favicon.ico
 
 Tanpa aset ini aplikasi tetap berjalan, tetapi tampil tanpa gaya dan chart tidak muncul.
 
+Folder `assets` yang benar adalah yang letaknya bersebelahan dengan `dashboard-analytics.html` di paket HTML Velzon. Contoh dari PC Windows ke server Linux:
+
+```powershell
+scp -r "C:\path\Velzon\HTML\Default\assets" user@IP-SERVER:/path/scanning-windows/public/
+```
+
+Docker: folder ini di-mount langsung ke container `web`. Cukup jalankan `docker compose up -d` sekali (agar mount aktif), lalu refresh browser dengan Ctrl+F5. Folder `public/assets` diabaikan git, jadi tidak ikut ter-commit.
+
 ## Menandatangani WinScan.ps1
 
 Dengan `SCANNER_EXECUTION_POLICY=AllSigned`, PC klien hanya mau menjalankan `WinScan.ps1` yang ditandatangani sertifikat tepercaya. Jalankan sekali di PC admin:
