@@ -71,12 +71,25 @@ class StoreScanUploadRequest extends FormRequest
             'stopped_auto_services.*.StartMode' => ['nullable', 'string', 'max:32'],
             'stopped_auto_services.*.State' => ['nullable', 'string', 'max:32'],
 
-            'recent_errors' => ['nullable', 'array', 'max:500'],
+            'is_admin' => ['nullable', 'boolean'],
+            'event_hours' => ['nullable', 'integer', 'between:1,720'],
+
+            'event_summary' => ['nullable', 'array', 'max:2000'],
+            'event_summary.*.LogName' => ['required', 'string', 'max:255'],
+            'event_summary.*.Critical' => ['required', 'integer', 'min:0'],
+            'event_summary.*.Error' => ['required', 'integer', 'min:0'],
+            'event_summary.*.Warning' => ['required', 'integer', 'min:0'],
+            'event_summary.*.Capped' => ['nullable', 'boolean'],
+
+            'event_skipped_logs' => ['nullable', 'array', 'max:2000'],
+            'event_skipped_logs.*' => ['string', 'max:255'],
+
+            'recent_errors' => ['nullable', 'array', 'max:1000'],
             'recent_errors.*.ProviderName' => ['required', 'string', 'max:255'],
             'recent_errors.*.Id' => ['required', 'integer', 'min:0'],
             'recent_errors.*.Level' => ['required', 'integer', 'between:0,5'],
             'recent_errors.*.LevelDisplayName' => ['nullable', 'string', 'max:64'],
-            'recent_errors.*.LogName' => ['required', 'string', 'in:System,Application'],
+            'recent_errors.*.LogName' => ['required', 'string', 'max:255'],
             'recent_errors.*.TimeCreated' => ['nullable', 'date'],
             'recent_errors.*.Message' => ['nullable', 'string', 'max:1000'],
             'recent_errors.*.app_name' => $text,

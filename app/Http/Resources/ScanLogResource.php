@@ -40,6 +40,10 @@ class ScanLogResource extends JsonResource
                 'hung_apps' => $this->payloadList('hung_apps'),
                 'stopped_auto_services' => $this->payloadList('stopped_auto_services'),
                 'recent_errors' => $this->payloadList('recent_errors'),
+                'event_summary' => $this->payloadList('event_summary'),
+                'event_skipped_logs' => $this->payloadList('event_skipped_logs'),
+                'event_hours' => $this->payload['event_hours'] ?? null,
+                'is_admin' => $this->payload['is_admin'] ?? null,
             ]),
             'scanned_at' => $this->scanned_at->toIso8601String(),
         ];

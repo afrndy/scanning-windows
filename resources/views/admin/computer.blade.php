@@ -19,6 +19,12 @@
     $processes = $scan->payloadList('top_processes');
     $services = $scan->payloadList('stopped_auto_services');
     $events = $scan->payloadList('recent_errors');
+    $eventSummary = collect($scan->payloadList('event_summary'))
+        ->filter(fn ($row) => $row['Critical'] + $row['Error'] + $row['Warning'] > 0)
+        ->sortByDesc(fn ($row) => [$row['Critical'], $row['Error'], $row['Warning']]);
+    $skippedLogs = $scan->payloadList('event_skipped_logs');
+    $eventHours = $scan->payload['event_hours'] ?? 72;
+    $eventPeriod = $eventHours % 24 === 0 ? ($eventHours / 24).' hari terakhir' : $eventHours.' jam terakhir';
     $logicalDisks = $scan->payloadList('logical_disks');
     $physicalDisks = $scan->payloadList('physical_disks');
 @endphp
@@ -85,7 +91,7 @@
             <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#tab-hung" role="tab">Hung Apps <span class="badge bg-danger-subtle text-danger ms-1">{{ count($hungApps) }}</span></a></li>
             <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-processes" role="tab">Top Processes</a></li>
             <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-services" role="tab">Stopped Auto Services <span class="badge bg-warning-subtle text-warning ms-1">{{ count($services) }}</span></a></li>
-            <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-events" role="tab">Recent Errors <span class="badge bg-danger-subtle text-danger ms-1">{{ count($events) }}</span></a></li>
+            <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-events" role="tab">Event Log <span class="badge bg-danger-subtle text-danger ms-1">{{ count($events) }}</span></a></li>
             <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-disks" role="tab">Disk</a></li>
         </ul>
     </div>
@@ -160,34 +166,74 @@
             </div>
 
             <div class="tab-pane" id="tab-events" role="tabpanel">
-                <div class="table-responsive">
+                <p class="text-muted mb-3">
+                    Critical, Error, dan Warning dari semua log Event Viewer dalam {{ $eventPeriod }}.
+                    @if ($scan->payload['is_admin'] ?? false)
+                        Scan dijalankan sebagai Administrator.
+                    @endif
+                </p>
+
+                @if ($skippedLogs !== [])
+                    <div class="alert alert-warning py-2 fs-12">
+                        Log tidak terbaca: {{ implode(', ', array_slice($skippedLogs, 0, 10)) }}{{ count($skippedLogs) > 10 ? ' dan '.(count($skippedLogs) - 10).' lainnya' : '' }}.
+                        @if (in_array('Security', $skippedLogs, true))
+                            Log Security hanya terbaca bila launcher dijalankan dengan "Run as administrator".
+                        @endif
+                    </div>
+                @endif
+
+                @if ($eventSummary->isNotEmpty())
+                    <h6 class="text-muted text-uppercase fs-12 mb-2">Ringkasan per log ({{ $eventSummary->count() }} log)</h6>
+                    <div class="table-responsive mb-4" style="max-height: 22rem;">
+                        <table class="table table-sm table-nowrap align-middle mb-0">
+                            <thead class="table-light"><tr><th>Log</th><th class="text-end">Critical</th><th class="text-end">Error</th><th class="text-end">Warning</th></tr></thead>
+                            <tbody>
+                                @foreach ($eventSummary as $row)
+                                    <tr>
+                                        <td>{{ $row['LogName'] }} @if ($row['Capped'] ?? false)<span class="badge bg-secondary-subtle text-secondary ms-1" title="Hanya sebagian event yang dihitung">terpotong</span>@endif</td>
+                                        <td class="text-end {{ $row['Critical'] > 0 ? 'text-danger fw-semibold' : 'text-muted' }}">{{ $row['Critical'] }}</td>
+                                        <td class="text-end {{ $row['Error'] > 0 ? 'text-danger' : 'text-muted' }}">{{ $row['Error'] }}</td>
+                                        <td class="text-end {{ $row['Warning'] > 0 ? 'text-warning-emphasis' : 'text-muted' }}">{{ $row['Warning'] }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+
+                <h6 class="text-muted text-uppercase fs-12 mb-2">Detail event ({{ count($events) }})</h6>
+                <div class="table-responsive" style="max-height: 40rem;">
                     <table class="table table-sm align-middle mb-0">
                         <thead class="table-light"><tr><th>Waktu</th><th>Log</th><th>Level</th><th>Provider</th><th>ID</th><th>Aplikasi</th><th>Pesan</th></tr></thead>
                         <tbody>
                             @forelse ($events as $event)
                                 <tr>
                                     <td class="text-nowrap">{{ isset($event['TimeCreated']) ? \Illuminate\Support\Carbon::parse($event['TimeCreated'])->timezone(config('app.timezone'))->format('d M H:i') : '-' }}</td>
-                                    <td>{{ $event['LogName'] }}</td>
+                                    <td class="fs-12">{{ $event['LogName'] }}</td>
                                     <td>
-                                        @if ($event['Level'] === 1)
-                                            <span class="badge bg-danger">Critical</span>
-                                        @else
-                                            <span class="badge bg-danger-subtle text-danger">Error</span>
-                                        @endif
+                                        @switch($event['Level'])
+                                            @case(1)
+                                                <span class="badge bg-danger">Critical</span>
+                                                @break
+                                            @case(2)
+                                                <span class="badge bg-danger-subtle text-danger">Error</span>
+                                                @break
+                                            @default
+                                                <span class="badge bg-warning-subtle text-warning-emphasis">Warning</span>
+                                        @endswitch
                                     </td>
                                     <td class="text-nowrap">{{ $event['ProviderName'] }}</td>
                                     <td>{{ $event['Id'] }}</td>
                                     <td>{{ $event['app_name'] ?? '-' }}</td>
-                                    <td class="text-wrap fs-12">{{ $event['Message'] ?? '-' }}</td>
+                                    <td class="text-wrap text-break fs-12" style="min-width: 18rem;">{{ $event['Message'] ?? '-' }}</td>
                                 </tr>
                             @empty
-                                <tr><td colspan="7" class="text-muted text-center">Tidak ada error/critical dalam 72 jam terakhir.</td></tr>
+                                <tr><td colspan="7" class="text-muted text-center">Tidak ada event critical/error/warning dalam {{ $eventPeriod }}.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
                 </div>
             </div>
-
             <div class="tab-pane" id="tab-disks" role="tabpanel">
                 <h6 class="text-muted text-uppercase fs-12 mb-2">Logical Disk</h6>
                 <div class="table-responsive mb-4">

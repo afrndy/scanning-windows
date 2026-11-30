@@ -42,11 +42,14 @@ return [
     // Wildcards (*) allowed, matched case-insensitively.
     'ignored_stopped_services' => [
         'AppXSvc', 'BITS', 'CDPSvc', 'clr_optimization_*', 'DoSvc', 'edgeupdate*',
-        'gupdate*', 'GoogleUpdater*', 'Intel(R) TPM Provisioning Service', 'MapsBroker',
+        'gpsvc', 'gupdate*', 'GoogleUpdater*', 'Intel(R) TPM Provisioning Service', 'MapsBroker',
         'MicrosoftEdgeElevationService', 'RemoteRegistry', 'ShellHWDetection', 'sppsvc',
         'StateRepository', 'tiledatamodelsvc', 'TrustedInstaller', 'UsoSvc', 'WbioSrvc',
         'wuauserv',
     ],
+
+    // Windows-managed processes whose memory use is not something a user can act on.
+    'ignored_processes' => ['Memory Compression', 'System', 'Registry', 'Idle', 'MsMpEng'],
 
     // Stopped auto services that break basic office work.
     'critical_services' => [

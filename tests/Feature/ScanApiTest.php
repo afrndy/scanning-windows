@@ -111,10 +111,11 @@ class ScanApiTest extends TestCase
             'session_id' => $session->id,
             'hostname' => 'bad host<script>',
             'cpu_load_pct' => 140,
-            'recent_errors' => [['ProviderName' => 'x', 'Id' => 1, 'Level' => 2, 'LogName' => 'Security']],
+            'recent_errors' => [['ProviderName' => 'x', 'Id' => 1, 'Level' => 9, 'LogName' => 'Security']],
+            'event_summary' => [['LogName' => 'System', 'Critical' => -1, 'Error' => 0, 'Warning' => 0]],
         ]))
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['hostname', 'cpu_load_pct', 'recent_errors.0.LogName']);
+            ->assertJsonValidationErrors(['hostname', 'cpu_load_pct', 'recent_errors.0.Level', 'event_summary.0.Critical']);
 
         $this->assertSame(ScanSessionStatus::Pending, $session->fresh()->status);
     }

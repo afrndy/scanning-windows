@@ -21,7 +21,15 @@ param(
     [string]$UploadUrl,
 
     [ValidateRange(1, 720)]
-    [int]$EventHours = 72
+    [int]$EventHours = 168,
+
+    # Events counted per log (the summary); more than this is reported as capped.
+    [ValidateRange(100, 20000)]
+    [int]$PerLogLimit = 2000,
+
+    # Event details sent to the server, most severe and newest first.
+    [ValidateRange(50, 1000)]
+    [int]$MaxEventDetails = 1000
 )
 
 Set-StrictMode -Version 2.0
@@ -255,11 +263,51 @@ $stoppedServices = @(Invoke-Safely -Name 'Service' -Default @() -Probe {
     }
 })
 
-# 10. Event Log
-Write-ScanStep 10 ("Membaca Event Log error/critical {0} jam terakhir" -f $EventHours)
-$recentErrors = @(Invoke-Safely -Name 'Event Log' -Default @() -Probe {
-    $filter = @{ LogName = @('System', 'Application'); Level = @(1, 2); StartTime = (Get-Date).AddHours(-$EventHours) }
-    Get-WinEvent -FilterHashtable $filter -MaxEvents 300 -ErrorAction SilentlyContinue | ForEach-Object {
+# 10. Event Log: every readable log, Critical/Error/Warning
+Write-ScanStep 10 ("Membaca semua Event Log (critical/error/warning) {0} jam terakhir" -f $EventHours)
+$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+$eventStart = (Get-Date).AddHours(-$EventHours)
+$eventSummary = @()
+$skippedLogs = @()
+$detailCandidates = New-Object System.Collections.Generic.List[object]
+
+# Analytic/Debug logs cannot be queried newest-first and are normally disabled.
+$eventLogs = @(Get-WinEvent -ListLog * -ErrorAction SilentlyContinue |
+    Where-Object { $_.IsEnabled -and $_.RecordCount -gt 0 -and [string]$_.LogType -notin @('Analytical', 'Debug') })
+if (-not $isAdmin) { $skippedLogs += 'Security' }
+
+$logIndex = 0
+foreach ($log in $eventLogs) {
+    $logIndex++
+    if ($logIndex % 25 -eq 0) {
+        Write-Progress -Activity $script:Activity -Status ("83% - Event Log {0}/{1}: {2}" -f $logIndex, $eventLogs.Count, $log.LogName) -PercentComplete 83
+    }
+
+    try {
+        $events = @(Get-WinEvent -FilterHashtable @{ LogName = $log.LogName; Level = @(1, 2, 3); StartTime = $eventStart } -MaxEvents $PerLogLimit -ErrorAction Stop)
+    } catch {
+        if ($_.FullyQualifiedErrorId -notlike 'NoMatchingEventsFound*') { $skippedLogs += $log.LogName }
+        continue
+    }
+
+    $eventSummary += [ordered]@{
+        LogName  = $log.LogName
+        Critical = @($events | Where-Object { $_.Level -eq 1 }).Count
+        Error    = @($events | Where-Object { $_.Level -eq 2 }).Count
+        Warning  = @($events | Where-Object { $_.Level -eq 3 }).Count
+        Capped   = ($events.Count -ge $PerLogLimit)
+    }
+
+    # Keep a bounded set per log so one noisy log cannot crowd out the rest.
+    $errorQuota = if ($log.LogName -in @('System', 'Application')) { 300 } else { 50 }
+    $events | Where-Object { $_.Level -le 2 } | Select-Object -First $errorQuota | ForEach-Object { $detailCandidates.Add($_) }
+    $events | Where-Object { $_.Level -eq 3 } | Select-Object -First 30 | ForEach-Object { $detailCandidates.Add($_) }
+}
+
+$recentErrors = @($detailCandidates |
+    Sort-Object -Property @{ Expression = { $_.Level } }, @{ Expression = { $_.TimeCreated }; Descending = $true } |
+    Select-Object -First $MaxEventDetails |
+    ForEach-Object {
         $appName = $null
         # Properties[0] is the faulting/hung program for Application Error (1000) and Application Hang (1002), in every UI language.
         if ($_.LogName -eq 'Application' -and $_.ProviderName -in @('Application Error', 'Application Hang') -and $_.Properties.Count -gt 0) {
@@ -277,8 +325,7 @@ $recentErrors = @(Invoke-Safely -Name 'Event Log' -Default @() -Probe {
             Message          = $message
             app_name         = $appName
         }
-    }
-})
+    })
 
 $payload = [ordered]@{
     session_id            = $SessionId
@@ -298,6 +345,10 @@ $payload = [ordered]@{
     top_processes         = $topProcesses
     hung_apps             = $hungApps
     stopped_auto_services = $stoppedServices
+    is_admin              = [bool]$isAdmin
+    event_hours           = $EventHours
+    event_summary         = $eventSummary
+    event_skipped_logs    = @($skippedLogs | Sort-Object -Unique)
     recent_errors         = $recentErrors
 }
 

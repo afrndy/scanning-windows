@@ -222,7 +222,14 @@ Batas angka rule engine (CPU, RAM, sisa disk, uptime, jumlah hang berulang, dan 
 2. Buka file tersebut dari folder Downloads. Jendela konsol menampilkan progres 0-100%.
 3. Biarkan browser terbuka. Hasil diagnosis muncul otomatis setelah upload selesai.
 
-Skrip hanya membaca data dan tidak mengubah apa pun di PC: info OS, IP, CPU, RAM, disk logis dan fisik, proses teratas, aplikasi hang, service Automatic yang berhenti, serta error/critical Event Log 72 jam terakhir.
+Skrip hanya membaca data dan tidak mengubah apa pun di PC: info OS, IP, CPU, RAM, disk logis dan fisik, proses teratas, aplikasi hang, service Automatic yang berhenti, serta Event Log.
+
+Event Log yang dibaca:
+
+- Semua log yang aktif di Event Viewer (System, Application, dan seluruh *Applications and Services Logs*), level Critical, Error, dan Warning, 7 hari terakhir.
+- Jumlah event dihitung per log (maksimal 2.000 per log; lebih dari itu ditandai "terpotong"). Detail yang dikirim ke server: 1.000 event terpenting, Critical/Error didahulukan.
+- Log **Security** hanya terbaca bila launcher dijalankan dengan klik kanan > **Run as administrator**. Tanpa itu, log tersebut tercatat sebagai "dilewati" di halaman detail PC.
+- Level Information tidak dibaca karena jumlahnya sangat besar dan umumnya normal.
 
 **Admin**
 

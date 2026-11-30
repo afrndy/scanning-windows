@@ -50,8 +50,8 @@ class ScanRuleEngineTest extends TestCase
         $diagnosis = $this->evaluate(['recent_errors' => $events]);
 
         $this->assertSame(HealthStatus::Problem, $diagnosis->status());
-        $this->assertSame(['Aplikasi EXCEL.EXE hang berulang: 3 kali dalam 72 jam terakhir.'], $diagnosis->problems());
-        $this->assertSame(['Aplikasi Teams.exe tercatat crash 1 kali dalam 72 jam terakhir.'], $diagnosis->warnings());
+        $this->assertSame(['Aplikasi EXCEL.EXE hang berulang: 3 kali dalam 3 hari terakhir.'], $diagnosis->problems());
+        $this->assertSame(['Aplikasi Teams.exe tercatat crash 1 kali dalam 3 hari terakhir.'], $diagnosis->warnings());
     }
 
     public function test_cpu_and_ram_thresholds(): void
@@ -112,6 +112,45 @@ class ScanRuleEngineTest extends TestCase
         $this->assertCount(1, $diagnosis->problems());
         $this->assertStringContainsString('Print Spooler', $diagnosis->problems()[0]);
         $this->assertSame(['1 service Automatic berhenti: Vendor Agent.'], $diagnosis->warnings());
+    }
+
+    public function test_defender_detection_is_a_problem_counted_once_per_threat(): void
+    {
+        $log = 'Microsoft-Windows-Windows Defender/Operational';
+
+        $diagnosis = $this->evaluate([
+            'event_hours' => 168,
+            'recent_errors' => [
+                $this->event('Microsoft-Windows-Windows Defender', 1116, $log, 3),
+                $this->event('Microsoft-Windows-Windows Defender', 1117, $log, 3),
+                $this->event('Microsoft-Windows-Windows Defender', 1118, $log, 2),
+            ],
+        ]);
+
+        $this->assertSame(
+            ['Windows Defender mendeteksi malware 1 kali dalam 7 hari terakhir, 1 di antaranya gagal dibersihkan.'],
+            $diagnosis->problems(),
+        );
+    }
+
+    public function test_critical_in_service_log_is_only_a_recommendation(): void
+    {
+        $diagnosis = $this->evaluate([
+            'recent_errors' => [$this->event('Microsoft-Windows-Diagnosis-Scheduled', 1, 'Microsoft-Windows-Diagnosis-Scheduled/Operational', 1)],
+            'top_processes' => [['Name' => 'Memory Compression', 'Id' => 4, 'RamMB' => 2600, 'CpuSec' => null, 'Responding' => true]],
+        ]);
+
+        $this->assertSame(HealthStatus::Ok, $diagnosis->status());
+        $this->assertStringContainsString('log layanan', $diagnosis->recommendations()[0]);
+    }
+
+    public function test_error_volume_ignores_noisy_service_logs(): void
+    {
+        $diagnosis = $this->evaluate([
+            'recent_errors' => array_fill(0, 30, $this->event('Microsoft-Windows-DeviceSetupManager', 131, 'Microsoft-Windows-DeviceSetupManager/Admin')),
+        ]);
+
+        $this->assertSame([], $diagnosis->warnings());
     }
 
     public function test_critical_events_and_error_volume(): void

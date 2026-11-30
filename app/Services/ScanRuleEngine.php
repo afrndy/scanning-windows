@@ -12,6 +12,15 @@ class ScanRuleEngine
 
     private const LEVEL_ERROR = 2;
 
+    private const CORE_LOGS = ['System', 'Application'];
+
+    private const DEFENDER_LOG = 'Microsoft-Windows-Windows Defender/Operational';
+
+    // 1006/1116: malware detected (1015/1117 report the action on the same threat), 1118/1119: action failed.
+    private const DEFENDER_DETECTION_IDS = [1006, 1116];
+
+    private const DEFENDER_ACTION_FAILED_IDS = [1118, 1119];
+
     /**
      * @param  array<string, mixed>  $config
      */
@@ -24,9 +33,10 @@ class ScanRuleEngine
     {
         $diagnosis = new Diagnosis;
         $events = collect($payload['recent_errors'] ?? []);
+        $period = $this->period($payload['event_hours'] ?? 72);
 
         $this->checkHungApps($diagnosis, collect($payload['hung_apps'] ?? []));
-        $this->checkApplicationEvents($diagnosis, $events);
+        $this->checkApplicationEvents($diagnosis, $events, $period);
         $this->checkCpuAndRam($diagnosis, $payload);
         $this->checkProcesses($diagnosis, collect($payload['top_processes'] ?? []));
         $this->checkSystemDrive($diagnosis, $payload);
@@ -35,7 +45,8 @@ class ScanRuleEngine
         $this->checkDiskEvents($diagnosis, $events);
         $this->checkUptime($diagnosis, $payload);
         $this->checkServices($diagnosis, collect($payload['stopped_auto_services'] ?? []));
-        $this->checkEventLog($diagnosis, $events);
+        $this->checkDefender($diagnosis, $events, $period);
+        $this->checkEventLog($diagnosis, $events, $period);
 
         return $diagnosis;
     }
@@ -58,7 +69,7 @@ class ScanRuleEngine
         }
     }
 
-    private function checkApplicationEvents(Diagnosis $diagnosis, Collection $events): void
+    private function checkApplicationEvents(Diagnosis $diagnosis, Collection $events, string $period): void
     {
         $repeated = $this->threshold('repeated_hang_count');
         $appEvents = $events->where('LogName', 'Application');
@@ -76,11 +87,11 @@ class ScanRuleEngine
 
                 if ($count >= $repeated) {
                     $diagnosis->problem(
-                        "Aplikasi {$app} {$word} berulang: {$count} kali dalam 72 jam terakhir.",
+                        "Aplikasi {$app} {$word} berulang: {$count} kali dalam {$period}.",
                         "Perbarui atau instal ulang {$app}, nonaktifkan add-in/plugin yang tidak perlu, lalu laporkan ke IT bila tetap {$word}.",
                     );
                 } else {
-                    $diagnosis->warning("Aplikasi {$app} tercatat {$word} {$count} kali dalam 72 jam terakhir.", "Pantau {$app}; bila {$word} lagi, perbarui aplikasinya.");
+                    $diagnosis->warning("Aplikasi {$app} tercatat {$word} {$count} kali dalam {$period}.", "Pantau {$app}; bila {$word} lagi, perbarui aplikasinya.");
                 }
             }
         }
@@ -110,7 +121,9 @@ class ScanRuleEngine
     private function checkProcesses(Diagnosis $diagnosis, Collection $processes): void
     {
         // Browsers and Office spawn many processes with the same name, so judge them together.
-        foreach ($processes->groupBy('Name') as $name => $group) {
+        $relevant = $processes->reject(fn (array $p) => Str::is($this->config['ignored_processes'], $p['Name'], ignoreCase: true));
+
+        foreach ($relevant->groupBy('Name') as $name => $group) {
             $ramMb = $group->sum('RamMB');
             $cpuSec = $group->sum(fn (array $p) => $p['CpuSec'] ?? 0);
             $label = $group->count() > 1 ? "{$name} ({$group->count()} proses)" : $name;
@@ -246,7 +259,7 @@ class ScanRuleEngine
         }
     }
 
-    private function checkEventLog(Diagnosis $diagnosis, Collection $events): void
+    private function checkEventLog(Diagnosis $diagnosis, Collection $events, string $period): void
     {
         $handledProviders = array_merge(
             $this->config['hang_event_providers'],
@@ -254,30 +267,59 @@ class ScanRuleEngine
             $this->config['disk_event_providers'],
         );
 
-        $critical = $events->where('Level', self::LEVEL_CRITICAL);
+        [$critical, $otherCritical] = $events->where('Level', self::LEVEL_CRITICAL)
+            ->partition(fn (array $e) => in_array($e['LogName'], self::CORE_LOGS, true));
+
+        if ($otherCritical->isNotEmpty()) {
+            $diagnosis->recommend("Ada {$otherCritical->count()} event Critical di log layanan ({$this->topProviders($otherCritical)}); biasanya tidak berbahaya, tinjau bila ada keluhan.");
+        }
 
         if ($critical->isNotEmpty()) {
             $unexpectedShutdowns = $critical->where('ProviderName', 'Microsoft-Windows-Kernel-Power')->where('Id', 41)->count();
 
             $diagnosis->problem(
-                "Ada {$critical->count()} event Critical dalam 72 jam terakhir ({$this->topProviders($critical)}).",
+                "Ada {$critical->count()} event Critical dalam {$period} ({$this->topProviders($critical)}).",
                 $unexpectedShutdowns > 0
                     ? "PC mati mendadak {$unexpectedShutdowns} kali (Kernel-Power 41): cek kabel daya/UPS, suhu, dan driver."
                     : 'Laporkan event Critical ke IT untuk dianalisis.',
             );
         }
 
+        // Other logs (Applications and Services) are noisy by design; only System/Application errors count here.
         $errors = $events->where('Level', self::LEVEL_ERROR)
+            ->whereIn('LogName', self::CORE_LOGS)
             ->reject(fn (array $e) => in_array($e['ProviderName'], $handledProviders, true));
 
         if ($errors->count() >= $this->threshold('event_error_warning_count')) {
             $diagnosis->warning(
-                "Ada {$errors->count()} event Error di log System/Application dalam 72 jam terakhir ({$this->topProviders($errors)}).",
+                "Ada {$errors->count()} event Error di log System/Application dalam {$period} ({$this->topProviders($errors)}).",
                 'Tinjau sumber error terbanyak di Event Viewer atau minta IT memeriksanya.',
             );
         } elseif ($errors->isNotEmpty()) {
             $diagnosis->recommend("Ada {$errors->count()} event Error ringan ({$this->topProviders($errors)}); tinjau bila muncul keluhan.");
         }
+    }
+
+    private function checkDefender(Diagnosis $diagnosis, Collection $events, string $period): void
+    {
+        $defender = $events->where('LogName', self::DEFENDER_LOG);
+        $detected = $defender->whereIn('Id', self::DEFENDER_DETECTION_IDS)->count();
+        $failed = $defender->whereIn('Id', self::DEFENDER_ACTION_FAILED_IDS)->count();
+
+        if ($detected === 0 && $failed === 0) {
+            return;
+        }
+
+        $diagnosis->problem(
+            "Windows Defender mendeteksi malware {$detected} kali dalam {$period}"
+                .($failed > 0 ? ", {$failed} di antaranya gagal dibersihkan." : '.'),
+            'Putuskan PC dari jaringan bila ada aktivitas aneh, jalankan Full Scan di Windows Security, dan laporkan ke IT.',
+        );
+    }
+
+    private function period(int $hours): string
+    {
+        return $hours % 24 === 0 ? ($hours / 24).' hari terakhir' : "{$hours} jam terakhir";
     }
 
     private function appName(array $event): string
