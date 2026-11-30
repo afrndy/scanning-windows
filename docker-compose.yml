@@ -1,16 +1,33 @@
+# Works without a .env file. Every value below can be overridden in .env.
+x-app-env: &app-env
+  APP_NAME: ${APP_NAME:-Windows Health Scanner}
+  APP_ENV: ${APP_ENV:-production}
+  APP_DEBUG: ${APP_DEBUG:-false}
+  APP_TIMEZONE: ${APP_TIMEZONE:-Asia/Jakarta}
+  APP_LOCALE: ${APP_LOCALE:-id}
+  LOG_CHANNEL: ${LOG_CHANNEL:-stderr}
+  DB_CONNECTION: mysql
+  DB_HOST: db
+  DB_PORT: 3306
+  DB_DATABASE: ${DB_DATABASE:-winscan}
+  DB_USERNAME: ${DB_USERNAME:-winscan}
+  DB_PASSWORD: ${DB_PASSWORD:-winscan-db-password}
+
+x-app-build: &app-build
+  context: .
+  dockerfile: docker/php/Dockerfile
+  target: app
+
 services:
   app:
-    build:
-      context: .
-      dockerfile: docker/php/Dockerfile
-      target: app
+    build: *app-build
     image: winscan-app
     restart: unless-stopped
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
-      DB_CONNECTION: mysql
-      DB_HOST: db
-      DB_PORT: 3306
+      <<: *app-env
       RUN_MIGRATIONS: "true"
     volumes:
       - storage:/var/www/html/storage
@@ -21,17 +38,14 @@ services:
         condition: service_healthy
 
   scheduler:
-    build:
-      context: .
-      dockerfile: docker/php/Dockerfile
-      target: app
+    build: *app-build
     image: winscan-app
     restart: unless-stopped
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
     environment:
-      DB_CONNECTION: mysql
-      DB_HOST: db
-      DB_PORT: 3306
+      <<: *app-env
     command: ["php", "artisan", "schedule:work"]
     volumes:
       - storage:/var/www/html/storage
@@ -54,10 +68,10 @@ services:
     image: mysql:8.4
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: ${DB_DATABASE}
-      MYSQL_USER: ${DB_USERNAME}
-      MYSQL_PASSWORD: ${DB_PASSWORD}
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${DB_DATABASE:-winscan}
+      MYSQL_USER: ${DB_USERNAME:-winscan}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-winscan-db-password}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-winscan-root-password}
       TZ: Asia/Jakarta
     volumes:
       - mysql:/var/lib/mysql

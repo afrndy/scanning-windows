@@ -35,42 +35,42 @@ Stack: PHP 8.3, Laravel 13, MySQL 8, tema Velzon (Bootstrap 5).
 
 Stack berisi empat container: `web` (Nginx), `app` (PHP-FPM), `scheduler` (menghapus sesi scan kedaluwarsa), dan `db` (MySQL 8.4).
 
+Butuh Docker Compose 2.24 atau lebih baru.
+
 ```bash
 git clone https://github.com/afrndy/scanning-windows.git
 cd scanning-windows
+# salin aset Velzon ke public/assets (lihat "Aset tema Velzon")
+docker compose up -d --build
+docker compose logs app | grep -A1 "Admin awal"
+```
+
+Selesai. Saat start pertama, container `app` otomatis:
+
+- membuat `APP_KEY` bila kosong, lalu menyimpannya di volume `storage` (tetap sama walau container dibuat ulang);
+- menjalankan migrasi database;
+- membuat akun admin pertama bila belum ada user. Password acak dicetak **satu kali** di log (perintah `logs` di atas).
+
+Buka `http://IP-SERVER/` (scan) dan `http://IP-SERVER/admin` (login dengan email dan password dari log).
+
+File `.env` **opsional**. Tanpa `.env`, semua memakai nilai default (production, debug mati, port 80, password database default). Untuk server sungguhan, sebaiknya buat `.env` dan ganti password:
+
+```bash
 cp .env.example .env
 ```
 
-Isi minimal di `.env`:
-
 ```dotenv
-APP_ENV=production
-APP_DEBUG=false
-APP_URL=http://winscan.kantor.local
 APP_PORT=80
-
-DB_DATABASE=winscan
-DB_USERNAME=winscan
 DB_PASSWORD=ganti-password-kuat
 DB_ROOT_PASSWORD=ganti-password-root-kuat
-
-SCANNER_PUBLIC_URL=http://winscan.kantor.local
+ADMIN_EMAIL=it@kantor.local
+ADMIN_PASSWORD=             # kosong = dibuat acak, lihat log
 SCANNER_EXECUTION_POLICY=AllSigned
 ```
 
-Salin aset Velzon ke `public/assets` (lihat [Aset tema Velzon](#aset-tema-velzon)), lalu:
+Password database hanya terpakai saat volume `mysql` pertama kali dibuat. Kalau mau ganti setelah itu, ganti juga di MySQL, atau hapus volume (`docker compose down -v`; semua data hilang).
 
-```bash
-docker compose build
-
-# Buat APP_KEY, tempel hasilnya (base64:...) ke APP_KEY= di .env
-docker compose run --rm --no-deps --entrypoint php app artisan key:generate --show
-
-docker compose up -d
-docker compose exec app php artisan admin:create it@kantor.local
-```
-
-Migrasi database berjalan otomatis saat container `app` start.
+Admin tambahan: `docker compose exec app php artisan admin:create email@kantor.local`.
 
 Catatan:
 
@@ -124,6 +124,8 @@ php artisan key:generate
 Ubah `.env`:
 
 ```dotenv
+APP_ENV=local
+APP_DEBUG=true
 DB_CONNECTION=sqlite
 SCANNER_EXECUTION_POLICY=Bypass
 ```
@@ -278,7 +280,8 @@ Skrip hanya membaca data dan tidak mengubah apa pun di PC: info OS, IP, CPU, RAM
 | Upload gagal lewat HTTPS | CA sertifikat HTTPS internal belum dipercaya di PC klien. |
 | Halaman tampil tanpa gaya | Aset Velzon belum disalin ke `public/assets`. |
 | Perubahan `.env` tidak terpakai | Tanpa Docker: `php artisan config:clear`. Docker: `docker compose up -d --force-recreate app scheduler` (config di-cache saat container start). |
-| `MissingAppKeyException` / *"No application encryption key has been specified"* | `APP_KEY` di `.env` kosong. Buat key (lihat langkah instalasi), tempel ke `.env`, lalu recreate container `app` dan `scheduler`. |
+| `MissingAppKeyException` / *"No application encryption key has been specified"* | Docker: `git pull`, lalu `docker compose up -d --build` (key dibuat otomatis). Tanpa Docker: `php artisan key:generate`, lalu `php artisan config:cache`. |
+| Lupa password admin awal | `docker compose exec app php artisan admin:create email-baru@kantor.local`. |
 
 ## Menjalankan test
 

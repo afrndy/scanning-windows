@@ -92,6 +92,31 @@ class AdminPanelTest extends TestCase
             ->assertSee('Lihat scan terbaru');
     }
 
+    public function test_bootstrap_creates_first_admin_with_generated_password(): void
+    {
+        config(['scanner.initial_admin' => ['email' => 'it@kantor.local', 'password' => null]]);
+
+        $this->artisan('admin:bootstrap')
+            ->expectsOutputToContain('Admin awal dibuat: it@kantor.local')
+            ->expectsOutputToContain('Password awal:')
+            ->assertExitCode(0);
+
+        $this->assertDatabaseHas('users', ['email' => 'it@kantor.local']);
+    }
+
+    public function test_bootstrap_uses_configured_password_and_skips_when_users_exist(): void
+    {
+        config(['scanner.initial_admin' => ['email' => 'it@kantor.local', 'password' => 'configured-pass-123']]);
+
+        $this->artisan('admin:bootstrap')->doesntExpectOutputToContain('Password awal:')->assertExitCode(0);
+        $this->post('/admin/login', ['email' => 'it@kantor.local', 'password' => 'configured-pass-123'])->assertRedirect(route('admin'));
+
+        config(['scanner.initial_admin.email' => 'other@kantor.local']);
+        $this->artisan('admin:bootstrap')->assertExitCode(0);
+
+        $this->assertDatabaseCount('users', 1);
+    }
+
     public function test_admin_api_returns_scans_and_history(): void
     {
         $computer = Computer::factory()->create(['status' => HealthStatus::Warning]);

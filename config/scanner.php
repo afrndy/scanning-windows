@@ -14,6 +14,13 @@ return [
 
     'script_path' => resource_path('scripts/WinScan.ps1'),
 
+    // Used by `php artisan admin:bootstrap` (run on container start) when no user exists.
+    // An empty password makes the command generate one and print it once.
+    'initial_admin' => [
+        'email' => env('ADMIN_EMAIL', 'admin@winscan.local'),
+        'password' => env('ADMIN_PASSWORD'),
+    ],
+
     'thresholds' => [
         'cpu_warning_pct' => 75,
         'cpu_problem_pct' => 90,
