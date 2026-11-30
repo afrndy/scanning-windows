@@ -8,12 +8,12 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 
-Artisan::command('admin:create {email} {--name=Administrator}', function (string $email) {
+Artisan::command('admin:create {username} {--name=Administrator}', function (string $username) {
     $password = $this->secret('Password (min. 12 karakter)');
 
     $validator = Validator::make(
-        ['email' => $email, 'password' => $password],
-        ['email' => ['required', 'email', 'unique:users,email'], 'password' => ['required', Password::min(12)]],
+        ['username' => $username, 'password' => $password],
+        ['username' => ['required', 'alpha_dash:ascii', 'max:50', 'unique:users,username'], 'password' => ['required', Password::min(12)]],
     );
 
     if ($validator->fails()) {
@@ -24,19 +24,45 @@ Artisan::command('admin:create {email} {--name=Administrator}', function (string
         return 1;
     }
 
-    User::create(['name' => $this->option('name'), 'email' => $email, 'password' => $password]);
+    User::create(['name' => $this->option('name'), 'username' => $username, 'password' => $password]);
 
-    $this->info("Admin {$email} dibuat.");
+    $this->info("Admin {$username} dibuat.");
 
     return 0;
 })->purpose('Create an admin account for the /admin panel');
+
+Artisan::command('admin:password {username}', function (string $username) {
+    $user = User::firstWhere('username', $username);
+
+    if ($user === null) {
+        $this->error("Username {$username} tidak ditemukan.");
+
+        return 1;
+    }
+
+    $password = $this->secret('Password baru (min. 12 karakter)');
+
+    $validator = Validator::make(['password' => $password], ['password' => ['required', Password::min(12)]]);
+
+    if ($validator->fails()) {
+        $this->error($validator->errors()->first('password'));
+
+        return 1;
+    }
+
+    $user->update(['password' => $password]);
+
+    $this->info("Password {$username} diganti.");
+
+    return 0;
+})->purpose('Reset the password of an admin account');
 
 Artisan::command('admin:bootstrap', function () {
     if (User::exists()) {
         return 0;
     }
 
-    $email = config('scanner.initial_admin.email');
+    $username = config('scanner.initial_admin.username');
     $password = config('scanner.initial_admin.password');
     $generated = blank($password);
 
@@ -50,9 +76,9 @@ Artisan::command('admin:bootstrap', function () {
         return 1;
     }
 
-    User::create(['name' => 'Administrator', 'email' => $email, 'password' => $password]);
+    User::create(['name' => 'Administrator', 'username' => $username, 'password' => $password]);
 
-    $this->info("Admin awal dibuat: {$email}");
+    $this->info("Admin awal dibuat, username: {$username}");
 
     if ($generated) {
         $this->warn("Password awal: {$password}");

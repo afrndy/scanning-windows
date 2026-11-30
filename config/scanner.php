@@ -17,7 +17,7 @@ return [
     // Used by `php artisan admin:bootstrap` (run on container start) when no user exists.
     // An empty password makes the command generate one and print it once.
     'initial_admin' => [
-        'email' => env('ADMIN_EMAIL', 'admin@winscan.local'),
+        'username' => env('ADMIN_USERNAME', 'admin'),
         'password' => env('ADMIN_PASSWORD'),
     ],
 

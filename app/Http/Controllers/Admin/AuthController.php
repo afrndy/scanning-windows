@@ -15,7 +15,7 @@ class AuthController extends Controller
     {
         if (! Auth::attempt($request->validated(), $request->boolean('remember'))) {
             throw ValidationException::withMessages([
-                'email' => 'Email atau password salah.',
+                'username' => 'Username atau password salah.',
             ]);
         }
 

@@ -31,7 +31,7 @@
             </span>
             <span class="text-start d-none d-md-block">
                 <span class="d-block fw-medium">{{ auth()->user()->name }}</span>
-                <span class="d-block fs-12 text-muted">{{ auth()->user()->email }}</span>
+                <span class="d-block fs-12 text-muted">{{ auth()->user()->username }}</span>
             </span>
         </button>
         <div class="dropdown-menu dropdown-menu-end">

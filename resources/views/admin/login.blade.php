@@ -16,10 +16,10 @@
                     <form method="POST" action="{{ route('admin.login') }}">
                         @csrf
                         <div class="mb-3">
-                            <label for="email" class="form-label">Email</label>
-                            <input type="email" class="form-control @error('email') is-invalid @enderror" id="email" name="email"
-                                   value="{{ old('email') }}" required autofocus autocomplete="username">
-                            @error('email')
+                            <label for="username" class="form-label">Username</label>
+                            <input type="text" class="form-control @error('username') is-invalid @enderror" id="username" name="username"
+                                   value="{{ old('username') }}" required autofocus autocomplete="username" autocapitalize="none">
+                            @error('username')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
                         </div>

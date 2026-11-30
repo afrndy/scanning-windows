@@ -48,7 +48,7 @@ Selesai. Saat start pertama, container `app` otomatis:
 - menjalankan migrasi database;
 - membuat akun admin pertama bila belum ada user. Password acak dicetak **satu kali** di log (perintah `logs` di atas).
 
-Buka `http://IP-SERVER/` (scan) dan `http://IP-SERVER/admin` (login dengan email dan password dari log).
+Buka `http://IP-SERVER/` (scan) dan `http://IP-SERVER/admin` (login dengan username `admin` dan password dari log).
 
 File `.env` **opsional**. Tanpa `.env`, semua memakai nilai default (production, debug mati, port 80, password database default). Untuk server sungguhan, sebaiknya buat `.env` dan ganti password:
 
@@ -60,14 +60,14 @@ cp .env.example .env
 APP_PORT=80
 DB_PASSWORD=ganti-password-kuat
 DB_ROOT_PASSWORD=ganti-password-root-kuat
-ADMIN_EMAIL=it@kantor.local
+ADMIN_USERNAME=admin
 ADMIN_PASSWORD=             # kosong = dibuat acak, lihat log
 SCANNER_EXECUTION_POLICY=AllSigned
 ```
 
 Password database hanya terpakai saat volume `mysql` pertama kali dibuat. Kalau mau ganti setelah itu, ganti juga di MySQL, atau hapus volume (`docker compose down -v`; semua data hilang).
 
-Admin tambahan: `docker compose exec app php artisan admin:create email@kantor.local`.
+Admin tambahan: `docker compose exec app php artisan admin:create namauser`. Ganti password: `docker compose exec app php artisan admin:password namauser`.
 
 Catatan:
 
@@ -95,7 +95,7 @@ GRANT ALL PRIVILEGES ON winscan.* TO 'winscan'@'%';
 
 ```powershell
 php artisan migrate --force
-php artisan admin:create it@kantor.local
+php artisan admin:create admin
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache
@@ -131,7 +131,7 @@ Hapus atau beri komentar baris `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME
 
 ```powershell
 php artisan migrate
-php artisan admin:create admin@test.local
+php artisan admin:create admin
 php artisan serve --host=0.0.0.0 --port=8000
 ```
 
@@ -233,7 +233,7 @@ Event Log yang dibaca:
 
 **Admin**
 
-- Buka `/admin` dan login. Akun dibuat dengan `php artisan admin:create email@kantor.local`.
+- Buka `/admin` dan login dengan username dan password. Akun dibuat dengan `php artisan admin:create namauser`; ganti password dengan `php artisan admin:password namauser`.
 - Dashboard menampilkan ringkasan status, tren scan 14 hari, dan daftar PC beserta problems, warnings, recommendations.
 - Klik baris PC untuk melihat detail metrik, hung apps, top processes, service berhenti, recent errors, disk, dan riwayat scan.
 
@@ -261,7 +261,7 @@ Event Log yang dibaca:
 | Halaman tampil tanpa gaya | Browser gagal memuat `/vendor/bootstrap/bootstrap.min.css`. Docker: build ulang image `web` (`docker compose up -d --build`), lalu Ctrl+F5. |
 | Perubahan `.env` tidak terpakai | Tanpa Docker: `php artisan config:clear`. Docker: `docker compose up -d --force-recreate app scheduler` (config di-cache saat container start). |
 | `MissingAppKeyException` / *"No application encryption key has been specified"* | Docker: `git pull`, lalu `docker compose up -d --build` (key dibuat otomatis). Tanpa Docker: `php artisan key:generate`, lalu `php artisan config:cache`. |
-| Lupa password admin awal | `docker compose exec app php artisan admin:create email-baru@kantor.local`. |
+| Lupa password admin | `docker compose exec app php artisan admin:password namauser`. Lupa username: `docker compose exec app php artisan tinker --execute="echo App\Models\User::pluck('username');"` |
 
 ## Menjalankan test
 

@@ -42,7 +42,7 @@ class AdminPanelTest extends TestCase
     {
         $user = User::factory()->create(['password' => 'secret-password-123']);
 
-        $this->post('/admin/login', ['email' => $user->email, 'password' => 'secret-password-123'])
+        $this->post('/admin/login', ['username' => $user->username, 'password' => 'secret-password-123'])
             ->assertRedirect(route('admin'));
         $this->assertAuthenticatedAs($user);
 
@@ -55,9 +55,9 @@ class AdminPanelTest extends TestCase
         $user = User::factory()->create(['password' => 'secret-password-123']);
 
         $this->from('/admin')
-            ->post('/admin/login', ['email' => $user->email, 'password' => 'wrong'])
+            ->post('/admin/login', ['username' => $user->username, 'password' => 'wrong'])
             ->assertRedirect('/admin')
-            ->assertSessionHasErrors('email');
+            ->assertSessionHasErrors('username');
         $this->assertGuest();
     }
 
@@ -101,27 +101,47 @@ class AdminPanelTest extends TestCase
 
     public function test_bootstrap_creates_first_admin_with_generated_password(): void
     {
-        config(['scanner.initial_admin' => ['email' => 'it@kantor.local', 'password' => null]]);
+        config(['scanner.initial_admin' => ['username' => 'itadmin', 'password' => null]]);
 
         $this->artisan('admin:bootstrap')
-            ->expectsOutputToContain('Admin awal dibuat: it@kantor.local')
+            ->expectsOutputToContain('Admin awal dibuat, username: itadmin')
             ->expectsOutputToContain('Password awal:')
             ->assertExitCode(0);
 
-        $this->assertDatabaseHas('users', ['email' => 'it@kantor.local']);
+        $this->assertDatabaseHas('users', ['username' => 'itadmin']);
     }
 
     public function test_bootstrap_uses_configured_password_and_skips_when_users_exist(): void
     {
-        config(['scanner.initial_admin' => ['email' => 'it@kantor.local', 'password' => 'configured-pass-123']]);
+        config(['scanner.initial_admin' => ['username' => 'itadmin', 'password' => 'configured-pass-123']]);
 
         $this->artisan('admin:bootstrap')->doesntExpectOutputToContain('Password awal:')->assertExitCode(0);
-        $this->post('/admin/login', ['email' => 'it@kantor.local', 'password' => 'configured-pass-123'])->assertRedirect(route('admin'));
+        $this->post('/admin/login', ['username' => 'itadmin', 'password' => 'configured-pass-123'])->assertRedirect(route('admin'));
 
-        config(['scanner.initial_admin.email' => 'other@kantor.local']);
+        config(['scanner.initial_admin.username' => 'other']);
         $this->artisan('admin:bootstrap')->assertExitCode(0);
 
         $this->assertDatabaseCount('users', 1);
+    }
+
+    public function test_admin_commands_create_user_and_reset_password(): void
+    {
+        $this->artisan('admin:create', ['username' => 'itadmin'])
+            ->expectsQuestion('Password (min. 12 karakter)', 'first-password-123')
+            ->expectsOutput('Admin itadmin dibuat.')
+            ->assertExitCode(0);
+
+        $this->artisan('admin:create', ['username' => 'bad name'])
+            ->expectsQuestion('Password (min. 12 karakter)', 'first-password-123')
+            ->assertExitCode(1);
+
+        $this->artisan('admin:password', ['username' => 'itadmin'])
+            ->expectsQuestion('Password baru (min. 12 karakter)', 'second-password-123')
+            ->expectsOutput('Password itadmin diganti.')
+            ->assertExitCode(0);
+
+        $this->post('/admin/login', ['username' => 'itadmin', 'password' => 'second-password-123'])->assertRedirect(route('admin'));
+        $this->assertAuthenticated();
     }
 
     public function test_admin_api_returns_scans_and_history(): void
