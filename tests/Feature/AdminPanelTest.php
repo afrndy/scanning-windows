@@ -71,6 +71,8 @@ class AdminPanelTest extends TestCase
             ->get('/admin')
             ->assertOk()
             ->assertSee('Daftar PC')
+            ->assertSee('Logout')
+            ->assertSee(route('admin.logout'), false)
             ->assertSee($problemLog->computer->hostname)
             ->assertSee('10.1.1.7')
             ->assertSee('PROBLEM')

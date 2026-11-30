@@ -14,6 +14,12 @@
         <a class="ws-nav-link" href="{{ route('home') }}" target="_blank" rel="noopener">
             <i class="ri-radar-line"></i> Halaman Scan
         </a>
+        <form method="POST" action="{{ route('admin.logout') }}">
+            @csrf
+            <button type="submit" class="ws-nav-link border-0 bg-transparent w-100 text-start">
+                <i class="ri-logout-box-r-line"></i> Logout
+            </button>
+        </form>
     </nav>
 </aside>
 <div class="ws-overlay" data-sidebar-toggle></div>
@@ -24,22 +30,20 @@
     </button>
     <div class="d-none d-lg-block"></div>
 
-    <div class="dropdown">
-        <button type="button" class="btn d-flex align-items-center gap-2" data-bs-toggle="dropdown" aria-expanded="false">
+    <div class="d-flex align-items-center gap-3">
+        <div class="d-flex align-items-center gap-2">
             <span class="avatar-xs">
                 <span class="avatar-title rounded-circle bg-primary-subtle text-primary">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</span>
             </span>
-            <span class="text-start d-none d-md-block">
+            <span class="d-none d-md-block">
                 <span class="d-block fw-medium">{{ auth()->user()->name }}</span>
                 <span class="d-block fs-12 text-muted">{{ auth()->user()->username }}</span>
             </span>
-        </button>
-        <div class="dropdown-menu dropdown-menu-end">
-            <form method="POST" action="{{ route('admin.logout') }}">
-                @csrf
-                <button type="submit" class="dropdown-item"><i class="ri-logout-box-r-line text-muted me-1"></i> Logout</button>
-            </form>
         </div>
+        <form method="POST" action="{{ route('admin.logout') }}">
+            @csrf
+            <button type="submit" class="btn btn-soft-danger btn-sm"><i class="ri-logout-box-r-line me-1"></i> Logout</button>
+        </form>
     </div>
 </header>
 
