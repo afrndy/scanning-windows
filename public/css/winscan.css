@@ -289,6 +289,12 @@ body {
     height: 380px;
     background: linear-gradient(to right, #364574, #405189);
 }
+.ws-admin-link {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    z-index: 1;
+}
 .ws-auth-content {
     position: relative;
     flex: 1;

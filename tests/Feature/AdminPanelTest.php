@@ -22,6 +22,13 @@ class AdminPanelTest extends TestCase
             ->assertDontSee('Daftar PC');
     }
 
+    public function test_scan_page_links_to_admin_login(): void
+    {
+        $this->get('/')->assertOk()->assertSee('Login Admin')->assertSee(route('admin'), false);
+
+        $this->actingAs(User::factory()->create())->get('/')->assertSee('Dashboard Admin');
+    }
+
     public function test_guest_cannot_read_admin_data(): void
     {
         $computer = Computer::factory()->create();

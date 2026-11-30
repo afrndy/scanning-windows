@@ -7,6 +7,12 @@
 <div class="ws-auth">
     <div class="ws-auth-bg"></div>
 
+    @unless (request()->routeIs('admin'))
+        <a href="{{ route('admin') }}" class="btn btn-light btn-sm ws-admin-link">
+            <i class="ri-shield-user-line me-1"></i> {{ auth()->check() ? 'Dashboard Admin' : 'Login Admin' }}
+        </a>
+    @endunless
+
     <div class="ws-auth-content">
         <div class="container">
             <div class="text-center mb-4 text-white-50">
