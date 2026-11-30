@@ -2,20 +2,19 @@
 
 Aplikasi web intranet untuk mengecek kesehatan PC Windows di kantor. User klik **Scan Now**, menjalankan launcher yang terunduh, lalu skrip PowerShell read-only (`WinScan.ps1`) mengirim data ke server. Server mengelompokkan hasilnya menjadi **problems**, **warnings**, dan **recommendations**. Tim IT melihat semua PC di panel `/admin`.
 
-Stack: PHP 8.3, Laravel 13, MySQL 8, tema Velzon (Bootstrap 5).
+Stack: PHP 8.3, Laravel 13, MySQL 8, Bootstrap 5.3, Remix Icon, ApexCharts. Semua file CSS/JS sudah ada di repo (`public/vendor`), tidak butuh internet atau CDN.
 
 ## Daftar isi
 
 1. [Kebutuhan](#kebutuhan)
 2. [Instalasi dengan Docker Compose](#instalasi-dengan-docker-compose)
 3. [Instalasi tanpa Docker](#instalasi-tanpa-docker)
-4. [Aset tema Velzon](#aset-tema-velzon)
-5. [Menandatangani WinScan.ps1](#menandatangani-winscanps1)
-6. [Distribusi sertifikat ke PC klien](#distribusi-sertifikat-ke-pc-klien)
-7. [Konfigurasi](#konfigurasi)
-8. [Cara pakai](#cara-pakai)
-9. [Endpoint API](#endpoint-api)
-10. [Troubleshooting](#troubleshooting)
+4. [Menandatangani WinScan.ps1](#menandatangani-winscanps1)
+5. [Distribusi sertifikat ke PC klien](#distribusi-sertifikat-ke-pc-klien)
+6. [Konfigurasi](#konfigurasi)
+7. [Cara pakai](#cara-pakai)
+8. [Endpoint API](#endpoint-api)
+9. [Troubleshooting](#troubleshooting)
 
 ## Kebutuhan
 
@@ -23,7 +22,6 @@ Stack: PHP 8.3, Laravel 13, MySQL 8, tema Velzon (Bootstrap 5).
 
 - Docker Engine + Docker Compose v2, **atau**
 - PHP 8.3 (ekstensi `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`), Composer 2, MySQL 8, dan web server (Nginx, Apache, atau IIS)
-- Paket tema Velzon (lisensi sendiri, tidak disertakan di repo)
 
 **PC klien**
 
@@ -40,7 +38,6 @@ Butuh Docker Compose 2.24 atau lebih baru.
 ```bash
 git clone https://github.com/afrndy/scanning-windows.git
 cd scanning-windows
-# salin aset Velzon ke public/assets (lihat "Aset tema Velzon")
 docker compose up -d --build
 docker compose logs app | grep -A1 "Admin awal"
 ```
@@ -141,38 +138,6 @@ php artisan serve --host=0.0.0.0 --port=8000
 Buka `http://127.0.0.1:8000` (scan) dan `http://127.0.0.1:8000/admin` (admin). Agar PC lain di LAN bisa ikut mencoba, buka port 8000 di Windows Firewall dan isi `SCANNER_PUBLIC_URL=http://IP-PC-INI:8000`.
 
 `php artisan serve` hanya untuk uji, bukan produksi.
-
-## Aset tema Velzon
-
-Repo ini hanya berisi Blade view yang memakai struktur dan class Velzon. File CSS/JS Velzon tidak disertakan karena berlisensi.
-
-Salin folder `assets` dari paket Velzon (versi HTML, layout Default) ke `public/assets`, sehingga file berikut ada:
-
-```
-public/assets/css/bootstrap.min.css
-public/assets/css/icons.min.css
-public/assets/css/app.min.css
-public/assets/css/custom.min.css
-public/assets/js/layout.js
-public/assets/js/app.js
-public/assets/js/plugins.js
-public/assets/libs/bootstrap/js/bootstrap.bundle.min.js
-public/assets/libs/simplebar/simplebar.min.js
-public/assets/libs/node-waves/waves.min.js
-public/assets/libs/feather-icons/feather.min.js
-public/assets/libs/apexcharts/apexcharts.min.js
-public/assets/images/favicon.ico
-```
-
-Tanpa aset ini aplikasi tetap berjalan, tetapi tampil tanpa gaya dan chart tidak muncul.
-
-Folder `assets` yang benar adalah yang letaknya bersebelahan dengan `dashboard-analytics.html` di paket HTML Velzon. Contoh dari PC Windows ke server Linux:
-
-```powershell
-scp -r "C:\path\Velzon\HTML\Default\assets" user@IP-SERVER:/path/scanning-windows/public/
-```
-
-Docker: folder ini di-mount langsung ke container `web`. Cukup jalankan `docker compose up -d` sekali (agar mount aktif), lalu refresh browser dengan Ctrl+F5. Folder `public/assets` diabaikan git, jadi tidak ikut ter-commit.
 
 ## Menandatangani WinScan.ps1
 
@@ -286,7 +251,7 @@ Skrip hanya membaca data dan tidak mengubah apa pun di PC: info OS, IP, CPU, RAM
 | Upload gagal: *"Sesi scan sudah dipakai atau kedaluwarsa"* | Launcher lama dijalankan lagi, atau lebih dari `SCANNER_SESSION_TTL` menit. Klik Scan Now lagi. |
 | Upload gagal dari PC lain, tapi lancar di server | Launcher berisi `127.0.0.1`/`localhost`. Isi `SCANNER_PUBLIC_URL` dengan alamat LAN server. |
 | Upload gagal lewat HTTPS | CA sertifikat HTTPS internal belum dipercaya di PC klien. |
-| Halaman tampil tanpa gaya | Aset Velzon belum disalin ke `public/assets`. |
+| Halaman tampil tanpa gaya | Browser gagal memuat `/vendor/bootstrap/bootstrap.min.css`. Docker: build ulang image `web` (`docker compose up -d --build`), lalu Ctrl+F5. |
 | Perubahan `.env` tidak terpakai | Tanpa Docker: `php artisan config:clear`. Docker: `docker compose up -d --force-recreate app scheduler` (config di-cache saat container start). |
 | `MissingAppKeyException` / *"No application encryption key has been specified"* | Docker: `git pull`, lalu `docker compose up -d --build` (key dibuat otomatis). Tanpa Docker: `php artisan key:generate`, lalu `php artisan config:cache`. |
 | Lupa password admin awal | `docker compose exec app php artisan admin:create email-baru@kantor.local`. |

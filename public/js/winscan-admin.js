@@ -2,7 +2,7 @@
     'use strict';
 
     function cssColor(name, fallback) {
-        var value = getComputedStyle(document.documentElement).getPropertyValue('--vz-' + name).trim();
+        var value = getComputedStyle(document.documentElement).getPropertyValue('--bs-' + name).trim();
         return value || fallback;
     }
 
@@ -13,6 +13,12 @@
         info: cssColor('info', '#299cdb'),
         primary: cssColor('primary', '#405189')
     };
+
+    document.querySelectorAll('[data-sidebar-toggle]').forEach(function (el) {
+        el.addEventListener('click', function () {
+            document.body.classList.toggle('ws-sidebar-open');
+        });
+    });
 
     function readJson(id) {
         var el = document.getElementById(id);
@@ -28,11 +34,19 @@
 
     var trend = readJson('scan-trend-data');
     if (trend) {
+        // Whole-number ticks only: scan counts are integers.
+        var dayTotals = trend.categories.map(function (_, i) {
+            return trend.series.reduce(function (sum, s) { return sum + s.data[i]; }, 0);
+        });
+        var maxTotal = Math.max(1, Math.max.apply(null, dayTotals));
+        var ticks = Math.min(maxTotal, 5);
+        var yMax = Math.ceil(maxTotal / ticks) * ticks;
+
         renderChart('scan-trend-chart', {
-            chart: { type: 'bar', height: 320, stacked: true, toolbar: { show: false } },
+            chart: { type: 'bar', height: 320, stacked: true, toolbar: { show: false }, animations: { enabled: false } },
             series: trend.series,
             xaxis: { categories: trend.categories },
-            yaxis: { labels: { formatter: function (v) { return Math.round(v); } } },
+            yaxis: { min: 0, max: yMax, tickAmount: ticks, labels: { formatter: function (v) { return Math.round(v); } } },
             colors: [COLORS.danger, COLORS.warning, COLORS.success],
             plotOptions: { bar: { columnWidth: '45%', borderRadius: 3 } },
             dataLabels: { enabled: false },
@@ -56,7 +70,7 @@
     var computerTrend = readJson('computer-trend-data');
     if (computerTrend) {
         renderChart('computer-trend-chart', {
-            chart: { type: 'line', height: 320, toolbar: { show: false } },
+            chart: { type: 'line', height: 320, toolbar: { show: false }, animations: { enabled: false } },
             series: computerTrend.series,
             xaxis: { categories: computerTrend.categories },
             yaxis: { min: 0, max: 100, labels: { formatter: function (v) { return Math.round(v) + '%'; } } },

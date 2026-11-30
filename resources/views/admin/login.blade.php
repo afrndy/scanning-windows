@@ -6,7 +6,7 @@
 @section('content')
 <div class="row justify-content-center">
     <div class="col-md-8 col-lg-6 col-xl-5">
-        <div class="card mt-4 card-bg-fill">
+        <div class="card mt-2">
             <div class="card-body p-4">
                 <div class="text-center mt-2">
                     <h5 class="text-primary">Login Admin</h5>

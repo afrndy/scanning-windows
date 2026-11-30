@@ -20,9 +20,7 @@
                     <div class="d-flex justify-content-between">
                         <div>
                             <p class="fw-medium text-muted mb-0">{{ $kpi['label'] }}</p>
-                            <h2 class="mt-4 ff-secondary fw-semibold">
-                                <span class="counter-value" data-target="{{ $kpi['value'] }}">{{ $kpi['value'] }}</span>
-                            </h2>
+                            <h2 class="kpi-value">{{ $kpi['value'] }}</h2>
                             <p class="mb-0 text-muted">{{ $kpi['note'] }}</p>
                         </div>
                         <div>
@@ -41,7 +39,7 @@
 
 <div class="row">
     <div class="col-xl-8">
-        <div class="card card-height-100">
+        <div class="card h-100">
             <div class="card-header border-0 align-items-center d-flex">
                 <h4 class="card-title mb-0 flex-grow-1">Hasil Scan 14 Hari Terakhir</h4>
             </div>
@@ -51,7 +49,7 @@
         </div>
     </div>
     <div class="col-xl-4">
-        <div class="card card-height-100">
+        <div class="card h-100">
             <div class="card-header align-items-center d-flex">
                 <h4 class="card-title mb-0 flex-grow-1">Status PC Saat Ini</h4>
             </div>
@@ -78,8 +76,8 @@
                     <i class="ri-search-line search-icon"></i>
                 </div>
             </div>
-            <div class="card-body">
-                <div class="table-responsive table-card">
+            <div class="card-body p-0">
+                <div class="table-responsive">
                     <table class="table table-hover table-nowrap align-middle mb-0 table-clickable" id="computer-table">
                         <thead class="table-light text-muted">
                             <tr>
@@ -104,8 +102,8 @@
                                     </td>
                                     <td>{{ $computer->ip_address ?? '-' }}</td>
                                     <td>@include('admin.partials.status-badge', ['status' => $computer->status])</td>
-                                    <td class="text-wrap">@include('admin.partials.short-list', ['items' => $scan?->problems ?? [], 'class' => 'text-danger'])</td>
-                                    <td class="text-wrap">@include('admin.partials.short-list', ['items' => $scan?->warnings ?? [], 'class' => 'text-warning'])</td>
+                                    <td class="text-wrap">@include('admin.partials.short-list', ['items' => $scan?->problems ?? [], 'class' => 'text-danger-emphasis'])</td>
+                                    <td class="text-wrap">@include('admin.partials.short-list', ['items' => $scan?->warnings ?? [], 'class' => 'text-warning-emphasis'])</td>
                                     <td class="text-wrap">@include('admin.partials.short-list', ['items' => $scan?->recommendations ?? []])</td>
                                     <td>
                                         {{ $computer->last_scanned_at->format('d M Y H:i') }}

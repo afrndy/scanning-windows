@@ -48,7 +48,7 @@
                 <div class="card-body d-flex justify-content-between">
                     <div>
                         <p class="fw-medium text-muted mb-0">{{ $metric['label'] }}</p>
-                        <h3 class="mt-3 ff-secondary fw-semibold">{{ $metric['value'] }}</h3>
+                        <h3 class="mt-3 fw-semibold">{{ $metric['value'] }}</h3>
                         <p class="mb-0 text-muted fs-12">{{ $metric['note'] }}</p>
                     </div>
                     <div class="avatar-sm flex-shrink-0">
@@ -63,7 +63,7 @@
 <div class="row">
     @foreach ([['Problems', $scan->problems, 'danger', 'ri-error-warning-line', 'Tidak ada problem.'], ['Warnings', $scan->warnings, 'warning', 'ri-alert-line', 'Tidak ada warning.'], ['Recommendations', $scan->recommendations, 'success', 'ri-lightbulb-line', 'Tidak ada rekomendasi.']] as [$title, $items, $color, $icon, $empty])
         <div class="col-lg-4">
-            <div class="card card-height-100 border-top border-{{ $color }} border-3">
+            <div class="card h-100 border-top border-{{ $color }} border-3">
                 <div class="card-header">
                     <h5 class="card-title mb-0 text-{{ $color }}"><i class="{{ $icon }} me-1"></i> {{ $title }} <span class="badge bg-{{ $color }}-subtle text-{{ $color }} ms-1">{{ count($items) }}</span></h5>
                 </div>
@@ -81,7 +81,7 @@
 
 <div class="card">
     <div class="card-header">
-        <ul class="nav nav-tabs-custom rounded card-header-tabs border-bottom-0" role="tablist">
+        <ul class="nav nav-tabs card-header-tabs" role="tablist">
             <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#tab-hung" role="tab">Hung Apps <span class="badge bg-danger-subtle text-danger ms-1">{{ count($hungApps) }}</span></a></li>
             <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-processes" role="tab">Top Processes</a></li>
             <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tab-services" role="tab">Stopped Auto Services <span class="badge bg-warning-subtle text-warning ms-1">{{ count($services) }}</span></a></li>
@@ -245,7 +245,7 @@
 
 <div class="row">
     <div class="col-xl-5">
-        <div class="card card-height-100">
+        <div class="card h-100">
             <div class="card-header"><h4 class="card-title mb-0">Tren Metrik</h4></div>
             <div class="card-body">
                 <div id="computer-trend-chart" class="apex-charts" dir="ltr"></div>
@@ -253,10 +253,10 @@
         </div>
     </div>
     <div class="col-xl-7">
-        <div class="card card-height-100">
+        <div class="card h-100">
             <div class="card-header"><h4 class="card-title mb-0">Riwayat Scan</h4></div>
-            <div class="card-body">
-                <div class="table-responsive table-card">
+            <div class="card-body p-0">
+                <div class="table-responsive">
                     <table class="table table-hover table-nowrap align-middle mb-0 table-clickable">
                         <thead class="table-light text-muted">
                             <tr><th>Waktu</th><th>Status</th><th class="text-end">CPU</th><th class="text-end">RAM</th><th class="text-end">C: kosong</th><th class="text-end">Problem</th><th class="text-end">Warning</th></tr>

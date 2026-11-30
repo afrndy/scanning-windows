@@ -61,9 +61,6 @@ services:
     restart: unless-stopped
     ports:
       - "${APP_PORT:-80}:80"
-    volumes:
-      # Licensed Velzon files: copy them to public/assets on the host, no rebuild needed.
-      - ./public/assets:/var/www/html/public/assets:ro
     depends_on:
       - app
 

@@ -22,9 +22,9 @@
                         </p>
                     </div>
                     <div class="col-lg-4 text-lg-end">
-                        <button type="button" id="scan-now" class="btn btn-primary btn-lg btn-label waves-effect waves-light"
+                        <button type="button" id="scan-now" class="btn btn-primary btn-lg px-4"
                                 data-session-url="{{ route('api.session') }}">
-                            <i class="ri-radar-line label-icon align-middle fs-18 me-2"></i> Scan Now
+                            <i class="ri-radar-line align-middle me-1"></i> Scan Now
                         </button>
                     </div>
                 </div>

@@ -159,7 +159,7 @@
         p.className = 'fw-medium text-muted mb-0';
         p.textContent = label;
         var h = document.createElement('h4');
-        h.className = 'mt-2 mb-0 ff-secondary fw-semibold';
+        h.className = 'mt-2 mb-0 fw-semibold';
         h.textContent = value;
         text.append(p, h);
         var avatar = document.createElement('div');
