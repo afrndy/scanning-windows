@@ -61,10 +61,12 @@ SCANNER_EXECUTION_POLICY=AllSigned
 Salin aset Velzon ke `public/assets` (lihat [Aset tema Velzon](#aset-tema-velzon)), lalu:
 
 ```bash
-# Buat APP_KEY, tempel hasilnya ke APP_KEY= di .env
-docker compose run --rm --no-deps app php artisan key:generate --show
+docker compose build
 
-docker compose up -d --build
+# Buat APP_KEY, tempel hasilnya (base64:...) ke APP_KEY= di .env
+docker compose run --rm --no-deps --entrypoint php app artisan key:generate --show
+
+docker compose up -d
 docker compose exec app php artisan admin:create it@kantor.local
 ```
 
@@ -275,7 +277,8 @@ Skrip hanya membaca data dan tidak mengubah apa pun di PC: info OS, IP, CPU, RAM
 | Upload gagal dari PC lain, tapi lancar di server | Launcher berisi `127.0.0.1`/`localhost`. Isi `SCANNER_PUBLIC_URL` dengan alamat LAN server. |
 | Upload gagal lewat HTTPS | CA sertifikat HTTPS internal belum dipercaya di PC klien. |
 | Halaman tampil tanpa gaya | Aset Velzon belum disalin ke `public/assets`. |
-| Perubahan `.env` tidak terpakai | Jalankan `php artisan config:clear` (atau restart container `app`). |
+| Perubahan `.env` tidak terpakai | Tanpa Docker: `php artisan config:clear`. Docker: `docker compose up -d --force-recreate app scheduler` (config di-cache saat container start). |
+| `MissingAppKeyException` / *"No application encryption key has been specified"* | `APP_KEY` di `.env` kosong. Buat key (lihat langkah instalasi), tempel ke `.env`, lalu recreate container `app` dan `scheduler`. |
 
 ## Menjalankan test
 
