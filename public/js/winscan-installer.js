@@ -115,26 +115,53 @@
         xhr.setRequestHeader('Accept', 'application/json');
         xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
 
+        var stalled = false;
+        var stallTimer = null;
+        var stallSeconds = 45;
+
+        function resetStallTimer() {
+            clearTimeout(stallTimer);
+            stallTimer = setTimeout(function () {
+                stalled = true;
+                xhr.abort();
+            }, stallSeconds * 1000);
+        }
+
+        function stopStallTimer() {
+            clearTimeout(stallTimer);
+        }
+
         xhr.upload.addEventListener('progress', function (e) {
+            resetStallTimer();
             if (!e.lengthComputable) return;
             var pct = Math.floor(e.loaded / e.total * 100);
             setProgress(pct);
             progressText.textContent = 'Mengunggah ' + formatBytes(e.loaded) + ' dari ' + formatBytes(e.total) + ' ...';
         });
         xhr.upload.addEventListener('load', function () {
+            stopStallTimer();
             setProgress(100);
             progressText.textContent = 'Upload selesai. Server sedang menyimpan dan menghitung SHA-256 ...';
         });
 
-        xhr.addEventListener('load', function () { handleResponse(xhr); });
+        xhr.addEventListener('load', function () { stopStallTimer(); handleResponse(xhr); });
         xhr.addEventListener('error', function () {
+            stopStallTimer();
             setBusy(false);
             showError('Koneksi ke server terputus saat upload.', [],
-                'Penyebab umum: file melebihi batas web server (nginx client_max_body_size, Docker perlu docker compose up -d --build), timeout, atau jaringan putus.');
+                'Penyebab umum: firewall/antivirus jaringan memblokir upload file .exe/.msi (minta pengecualian ke admin jaringan, atau upload dari PC di jaringan yang sama dengan server), file melebihi batas web server (nginx client_max_body_size), timeout, atau jaringan putus.');
         });
-        xhr.addEventListener('abort', function () { setBusy(false); });
+        xhr.addEventListener('abort', function () {
+            stopStallTimer();
+            setBusy(false);
+            if (stalled) {
+                showError('Upload macet: server berhenti menerima data selama ' + stallSeconds + ' detik.', [],
+                    'Penyebab umum: firewall jaringan memblokir upload file .exe/.msi, atau web server menolak file besar (nginx client_max_body_size). Minta pengecualian ke admin jaringan untuk alamat server ini.');
+            }
+        });
 
         setBusy(true);
+        resetStallTimer();
         xhr.send(new FormData(form));
     });
 })();
