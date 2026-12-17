@@ -14,6 +14,14 @@ return [
 
     'script_path' => resource_path('scripts/WinScan.ps1'),
 
+    // Installer files uploaded in /admin/installers. The disk must not be public:
+    // files are only served through a signed, expiring link inside the launcher.
+    'installers' => [
+        'disk' => env('INSTALLER_DISK', 'local'),
+        'max_upload_mb' => (int) env('INSTALLER_MAX_UPLOAD_MB', 4096),
+        'link_ttl_hours' => (int) env('INSTALLER_LINK_TTL', 24),
+    ],
+
     // Used by `php artisan admin:bootstrap` (run on container start) when no user exists.
     // An empty password makes the command generate one and print it once.
     'initial_admin' => [

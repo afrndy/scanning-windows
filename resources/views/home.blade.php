@@ -94,6 +94,37 @@
             </div>
         </div>
 
+        @if ($installers->isNotEmpty())
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0"><i class="ri-install-line align-middle me-1"></i> Instalasi Aplikasi</h5>
+                </div>
+                <div class="card-body">
+                    <p class="text-muted mb-3">
+                        Klik <strong>Install</strong>, lalu buka file <code>Install-xxx.cmd</code> dari folder Downloads dan pilih <strong>Yes</strong> saat Windows meminta izin administrator. Instalasi berjalan otomatis.
+                    </p>
+                    <div class="row g-3">
+                        @foreach ($installers as $installer)
+                            <div class="col-sm-6 col-lg-4">
+                                <div class="border rounded p-3 h-100 d-flex flex-column">
+                                    <h6 class="mb-1">{{ $installer->name }}</h6>
+                                    <p class="text-muted fs-12 mb-2">
+                                        {{ $installer->version ? 'Versi '.$installer->version.' · ' : '' }}{{ $installer->humanFileSize() }}
+                                    </p>
+                                    @if ($installer->description)
+                                        <p class="text-muted fs-12 mb-2">{{ $installer->description }}</p>
+                                    @endif
+                                    <a href="{{ route('installers.launcher', $installer) }}" class="btn btn-soft-success btn-sm mt-auto">
+                                        <i class="ri-download-2-line me-1"></i> Install
+                                    </a>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+        @endif
+
     </div>
 </div>
 @endsection

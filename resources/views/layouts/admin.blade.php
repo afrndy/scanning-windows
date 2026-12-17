@@ -11,6 +11,9 @@
         <a class="ws-nav-link @if (request()->routeIs('admin', 'admin.computers.*')) active @endif" href="{{ route('admin') }}">
             <i class="ri-dashboard-2-line"></i> Dashboard PC
         </a>
+        <a class="ws-nav-link @if (request()->routeIs('admin.installers.*')) active @endif" href="{{ route('admin.installers.index') }}">
+            <i class="ri-install-line"></i> Instalasi Aplikasi
+        </a>
         <a class="ws-nav-link" href="{{ route('home') }}" target="_blank" rel="noopener">
             <i class="ri-radar-line"></i> Halaman Scan
         </a>

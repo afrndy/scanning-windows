@@ -13,8 +13,9 @@ Stack: PHP 8.3, Laravel 13, MySQL 8, Bootstrap 5.3, Remix Icon, ApexCharts. Semu
 5. [Distribusi sertifikat ke PC klien](#distribusi-sertifikat-ke-pc-klien)
 6. [Konfigurasi](#konfigurasi)
 7. [Cara pakai](#cara-pakai)
-8. [Endpoint API](#endpoint-api)
-9. [Troubleshooting](#troubleshooting)
+8. [Instalasi aplikasi](#instalasi-aplikasi)
+9. [Endpoint API](#endpoint-api)
+10. [Troubleshooting](#troubleshooting)
 
 ## Kebutuhan
 
@@ -211,6 +212,8 @@ Variabel `.env` khusus aplikasi ini:
 | `APP_TIMEZONE` | `UTC` | Contoh: `Asia/Jakarta`. |
 | `APP_PORT` | `80` | Port host untuk container `web` (Docker). |
 | `DB_ROOT_PASSWORD` | kosong | Password root MySQL (Docker). |
+| `INSTALLER_MAX_UPLOAD_MB` | `4096` | Ukuran maksimal file installer. Docker sudah diatur sampai 4 GB; tanpa Docker, naikkan juga `upload_max_filesize`, `post_max_size` di PHP dan batas body di web server. |
+| `INSTALLER_LINK_TTL` | `24` | Jam berlakunya link unduhan di dalam launcher instalasi. |
 
 Batas angka rule engine (CPU, RAM, sisa disk, uptime, jumlah hang berulang, dan lain-lain), daftar service yang diabaikan, dan daftar service penting ada di [config/scanner.php](config/scanner.php). Setelah mengubahnya di server produksi, jalankan `php artisan config:cache`.
 
@@ -237,6 +240,35 @@ Event Log yang dibaca:
 - Dashboard menampilkan ringkasan status, tren scan 14 hari, dan daftar PC beserta problems, warnings, recommendations.
 - Klik baris PC untuk melihat detail metrik, hung apps, top processes, service berhenti, recent errors, disk, dan riwayat scan.
 
+## Instalasi aplikasi
+
+Menu **Instalasi Aplikasi** di `/admin` menyimpan installer di server (`storage/app/private/installers`), lalu memasang aplikasi di PC klien tanpa jendela (silent).
+
+**Menambah installer**
+
+1. Buka `/admin/installers`, klik **Tambah Installer**.
+2. Unggah file `.msi`, `.exe`, atau `.zip`, lalu isi argumen silent.
+3. Nyalakan **Tampilkan di halaman user** bila semua orang boleh memasang sendiri. Bila mati, hanya admin yang login yang bisa mengunduh.
+
+| Aplikasi | File | Argumen silent |
+|---|---|---|
+| Google Chrome | Chrome Enterprise `.msi` | kosong (default `/qn /norestart`) |
+| Zoom | `ZoomInstallerFull.msi` | kosong |
+| Cortex XDR | `.msi` dari tenant Cortex kantor | kosong |
+| UltraViewer | `.exe` | `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` |
+| Microsoft Office | `.zip` berisi `setup.exe` (Office Deployment Tool), `configuration.xml`, dan folder `Office` hasil `setup.exe /download` | File yang dijalankan: `setup.exe`, argumen: `/configure configuration.xml` |
+
+Untuk `.zip`, isi **File yang dijalankan** dengan path di dalam zip, misalnya `setup.exe` atau `Office\setup.exe`. Launcher pindah ke folder file itu sebelum menjalankannya, jadi `configuration.xml` cukup ditulis tanpa path.
+
+**Yang terjadi di PC klien**
+
+1. User klik **Install**, file `Install-nama.cmd` terunduh.
+2. Launcher meminta hak administrator (UAC).
+3. Installer diunduh lewat link bertanda tangan yang berlaku `INSTALLER_LINK_TTL` jam, lalu dicek SHA-256-nya.
+4. Instalasi berjalan silent. Kode keluar `0` berarti sukses, `3010`/`1641` berarti sukses tapi PC perlu restart. Kode lain ditampilkan di jendela.
+5. Folder sementara di `%TEMP%` dihapus.
+
+Argumen silent tidak boleh berisi `& | < > ^ % !`, karena ditulis ke dalam file batch.
 ## Endpoint API
 
 | Method | Path | Akses | Fungsi |
@@ -246,6 +278,8 @@ Event Log yang dibaca:
 | `GET` | `/downloads/WinScan.ps1` | publik (LAN) | Skrip yang sudah ditandatangani |
 | `POST` | `/api/upload` | `session_id` valid | Menerima payload JSON dari skrip |
 | `GET` | `/api/status/{session_id}` | publik (LAN) | Status sesi dan hasil diagnosis |
+| `GET` | `/install/{slug}` | publik bila installer ditandai tampil, selain itu login admin | Launcher `.cmd` instalasi |
+| `GET` | `/install/{slug}/file` | link bertanda tangan | File installer |
 | `GET` | `/api/admin/scans` | login admin | Daftar PC + scan terbaru |
 | `GET` | `/api/admin/scans/{hostname}/history` | login admin | Riwayat scan satu PC |
 
