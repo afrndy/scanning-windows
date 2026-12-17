@@ -69,6 +69,38 @@ class Installer extends Model
         return ($unit === 0 ? (string) (int) $size : number_format($size, 1)).' '.$units[$unit];
     }
 
+    /**
+     * The real upload limit: INSTALLER_MAX_UPLOAD_MB, capped by PHP's own upload limits.
+     */
+    public static function maxUploadBytes(): int
+    {
+        $limits = array_filter([
+            config('scanner.installers.max_upload_mb') * 1024 * 1024,
+            self::iniBytes((string) ini_get('upload_max_filesize')),
+            self::iniBytes((string) ini_get('post_max_size')),
+        ], fn (int $bytes) => $bytes > 0);
+
+        return $limits === [] ? 0 : min($limits);
+    }
+
+    public static function humanBytes(int $bytes): string
+    {
+        return (new self(['file_size' => $bytes]))->humanFileSize();
+    }
+
+    private static function iniBytes(string $value): int
+    {
+        $value = trim($value);
+        $number = (int) $value;
+
+        return match (strtolower(substr($value, -1))) {
+            'g' => $number * 1024 ** 3,
+            'm' => $number * 1024 ** 2,
+            'k' => $number * 1024,
+            default => $number,
+        };
+    }
+
     public static function disk(): Filesystem
     {
         return Storage::disk(config('scanner.installers.disk'));

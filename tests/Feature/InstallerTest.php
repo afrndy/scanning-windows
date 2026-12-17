@@ -59,6 +59,26 @@ class InstallerTest extends TestCase
         $this->get('/admin/installers')->assertOk()->assertSee('Google Chrome')->assertSee('/qn /norestart');
     }
 
+    public function test_form_sent_by_script_gets_json_redirect_or_errors(): void
+    {
+        $admin = User::factory()->create();
+
+        $this->actingAs($admin)
+            ->postJson('/admin/installers', [
+                'name' => 'Zoom',
+                'file' => UploadedFile::fake()->create('ZoomInstallerFull.msi', 10),
+            ])
+            ->assertOk()
+            ->assertJsonPath('redirect', route('admin.installers.index'));
+
+        $this->get('/admin/installers')->assertSee('Installer Zoom ditambahkan.');
+
+        $this->actingAs($admin)
+            ->postJson('/admin/installers', ['name' => 'Zoom'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['name', 'file']);
+    }
+
     public function test_upload_rejects_unsafe_arguments_and_zip_without_entry_file(): void
     {
         $admin = User::factory()->create();

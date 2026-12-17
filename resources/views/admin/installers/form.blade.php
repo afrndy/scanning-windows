@@ -12,7 +12,9 @@
     <div class="col-xl-8">
         <div class="card">
             <div class="card-body p-4">
-                <form method="POST" enctype="multipart/form-data"
+                @php($maxUploadBytes = \App\Models\Installer::maxUploadBytes())
+                <form method="POST" enctype="multipart/form-data" id="installer-form"
+                      data-max-bytes="{{ $maxUploadBytes }}" data-max-label="{{ \App\Models\Installer::humanBytes($maxUploadBytes) }}"
                       action="{{ $installer->exists ? route('admin.installers.update', $installer) : route('admin.installers.store') }}">
                     @csrf
                     @if ($installer->exists)
@@ -50,7 +52,10 @@
                                 @if ($installer->exists)
                                     File sekarang: <code>{{ $installer->file_name }}</code> ({{ $installer->humanFileSize() }}). Kosongkan bila tidak diganti.
                                 @else
-                                    Maksimal {{ number_format(config('scanner.installers.max_upload_mb')) }} MB.
+                                    Maksimal {{ \App\Models\Installer::humanBytes($maxUploadBytes) }}.
+                                @endif
+                                @if ($maxUploadBytes < config('scanner.installers.max_upload_mb') * 1024 * 1024)
+                                    <span class="text-warning-emphasis">Dibatasi PHP (upload_max_filesize / post_max_size).</span>
                                 @endif
                             </div>
                         </div>
@@ -80,8 +85,15 @@
                     </div>
 
                     <div class="d-flex gap-2 mt-4">
-                        <button type="submit" class="btn btn-primary"><i class="ri-save-line me-1"></i> Simpan</button>
+                        <button type="submit" class="btn btn-primary" id="installer-submit"><i class="ri-save-line me-1"></i> Simpan</button>
                         <a href="{{ route('admin.installers.index') }}" class="btn btn-light">Batal</a>
+                    </div>
+
+                    <div class="mt-3 d-none" id="upload-progress">
+                        <div class="progress progress-lg">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%">0%</div>
+                        </div>
+                        <div class="text-muted fs-12 mt-1" id="upload-progress-text">Mengunggah ...</div>
                     </div>
                 </form>
             </div>
@@ -108,4 +120,27 @@
         </div>
     </div>
 </div>
+
+<div class="modal fade" id="installer-error-modal" tabindex="-1" aria-labelledby="installer-error-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title text-danger" id="installer-error-title"><i class="ri-error-warning-line me-1"></i> Gagal menyimpan</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2" id="installer-error-message"></p>
+                <ul class="mb-2 ps-3" id="installer-error-list"></ul>
+                <p class="text-muted fs-12 mb-0" id="installer-error-hint"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">OK</button>
+            </div>
+        </div>
+    </div>
+</div>
 @endsection
+
+@push('scripts')
+<script src="{{ asset('js/winscan-installer.js') }}"></script>
+@endpush

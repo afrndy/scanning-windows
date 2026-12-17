@@ -81,6 +81,8 @@ class InstallerRequest extends FormRequest
             'name.regex' => 'Nama hanya boleh berisi huruf, angka, spasi, dan . _ ( ) + -',
             'slug.unique' => 'Nama ini terlalu mirip dengan aplikasi lain.',
             'file.extensions' => 'File harus berformat .msi, .exe, atau .zip.',
+            'file.uploaded' => 'File gagal diterima server. Biasanya karena melebihi batas upload PHP (upload_max_filesize = '.ini_get('upload_max_filesize').').',
+            'file.max' => 'File melebihi batas INSTALLER_MAX_UPLOAD_MB ('.config('scanner.installers.max_upload_mb').' MB).',
             'entry_file.required' => 'File .zip butuh nama file yang dijalankan, misalnya setup.exe.',
             'entry_file.regex' => 'File yang dijalankan harus .exe atau .msi, tanpa karakter khusus.',
             'entry_file.not_regex' => 'File yang dijalankan tidak boleh keluar dari folder zip.',

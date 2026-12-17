@@ -6,6 +6,7 @@ use App\Enums\InstallerType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\InstallerRequest;
 use App\Models\Installer;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Str;
@@ -25,14 +26,14 @@ class InstallerController extends Controller
         return view('admin.installers.form', ['installer' => new Installer(['is_public' => false])]);
     }
 
-    public function store(InstallerRequest $request): RedirectResponse
+    public function store(InstallerRequest $request): JsonResponse|RedirectResponse
     {
         $installer = new Installer($this->attributes($request));
         $installer->fill($this->storeFile($request->file('file')));
         $installer->entry_file = $installer->type === InstallerType::Zip ? $installer->entry_file : null;
         $installer->save();
 
-        return redirect()->route('admin.installers.index')->with('status', "Installer {$installer->name} ditambahkan.");
+        return $this->saved($request, "Installer {$installer->name} ditambahkan.");
     }
 
     public function edit(Installer $installer): View
@@ -40,7 +41,7 @@ class InstallerController extends Controller
         return view('admin.installers.form', ['installer' => $installer]);
     }
 
-    public function update(InstallerRequest $request, Installer $installer): RedirectResponse
+    public function update(InstallerRequest $request, Installer $installer): JsonResponse|RedirectResponse
     {
         $oldPath = null;
 
@@ -58,7 +59,7 @@ class InstallerController extends Controller
             Installer::disk()->delete($oldPath);
         }
 
-        return redirect()->route('admin.installers.index')->with('status', "Installer {$installer->name} diperbarui.");
+        return $this->saved($request, "Installer {$installer->name} diperbarui.");
     }
 
     public function destroy(Installer $installer): RedirectResponse
@@ -67,6 +68,20 @@ class InstallerController extends Controller
         Installer::disk()->delete($installer->file_path);
 
         return redirect()->route('admin.installers.index')->with('status', "Installer {$installer->name} dihapus.");
+    }
+
+    /**
+     * The form is sent with XMLHttpRequest (to show upload progress and error pop-ups), which wants JSON back.
+     */
+    private function saved(InstallerRequest $request, string $message): JsonResponse|RedirectResponse
+    {
+        $request->session()->flash('status', $message);
+
+        if ($request->wantsJson()) {
+            return response()->json(['message' => $message, 'redirect' => route('admin.installers.index')]);
+        }
+
+        return redirect()->route('admin.installers.index');
     }
 
     /**
