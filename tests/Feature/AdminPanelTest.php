@@ -19,6 +19,7 @@ class AdminPanelTest extends TestCase
             ->assertOk()
             ->assertSee('Login Admin')
             ->assertSee(route('admin.login'), false)
+            ->assertSee('Halaman Scan')
             ->assertDontSee('Daftar PC');
     }
 

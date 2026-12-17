@@ -7,11 +7,15 @@
 <div class="ws-auth">
     <div class="ws-auth-bg"></div>
 
-    @unless (request()->routeIs('admin'))
+    @if (request()->routeIs('admin'))
+        <a href="{{ route('home') }}" class="btn btn-light btn-sm ws-admin-link">
+            <i class="ri-arrow-left-line me-1"></i> Halaman Scan
+        </a>
+    @else
         <a href="{{ route('admin') }}" class="btn btn-light btn-sm ws-admin-link">
             <i class="ri-shield-user-line me-1"></i> {{ auth()->check() ? 'Dashboard Admin' : 'Login Admin' }}
         </a>
-    @endunless
+    @endif
 
     <div class="ws-auth-content">
         <div class="container">
