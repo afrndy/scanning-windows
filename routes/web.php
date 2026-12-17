@@ -14,6 +14,7 @@ Route::get('/', HomeController::class)->name('home');
 Route::get('/downloads/WinScan.ps1', [ScriptController::class, 'file'])->name('scanner.script-file');
 
 // Public installers for everyone, the rest only for a logged-in admin (checked in the controller).
+Route::get('/install-all', [InstallerDownloadController::class, 'bundle'])->name('installers.bundle');
 Route::get('/install/{installer}', [InstallerDownloadController::class, 'launcher'])->name('installers.launcher');
 Route::get('/install/{installer}/file', [InstallerDownloadController::class, 'file'])
     ->middleware('signed:relative')

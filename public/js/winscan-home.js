@@ -243,3 +243,24 @@
         startPolling(saved);
     }
 })();
+
+(function () {
+    'use strict';
+
+    // "Install Semua": keep the count in the button in step with the ticked apps.
+    var form = document.getElementById('install-all-form');
+    if (!form) return;
+
+    var button = document.getElementById('install-all-button');
+    var count = document.getElementById('install-all-count');
+    var boxes = form.querySelectorAll('input[name="apps[]"]');
+
+    function update() {
+        var ticked = Array.prototype.filter.call(boxes, function (box) { return box.checked; }).length;
+        count.textContent = ticked;
+        button.disabled = ticked === 0;
+    }
+
+    boxes.forEach(function (box) { box.addEventListener('change', update); });
+    update();
+})();

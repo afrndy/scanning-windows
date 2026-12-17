@@ -173,6 +173,40 @@ class InstallerTest extends TestCase
         $this->assertStringContainsString('start "" /wait "%WS_TARGET%" /configure configuration.xml', $content);
     }
 
+    public function test_bundle_launcher_installs_ticked_apps_with_one_admin_prompt(): void
+    {
+        Installer::factory()->public()->create(['name' => 'Zoom', 'slug' => 'zoom']);
+        Installer::factory()->public()->exe('/VERYSILENT')->create(['name' => 'UltraViewer', 'slug' => 'ultraviewer']);
+        Installer::factory()->public()->create(['name' => 'Chrome', 'slug' => 'chrome']);
+        Installer::factory()->create(['name' => 'Cortex XDR', 'slug' => 'cortex-xdr']);
+
+        $response = $this->get('/install-all?'.http_build_query(['apps' => ['zoom', 'ultraviewer', 'cortex-xdr']]))->assertOk();
+
+        $content = $response->getContent();
+        $this->assertSame(1, substr_count($content, '-Verb RunAs'));
+        $this->assertStringContainsString('echo [1/2] UltraViewer', $content);
+        $this->assertStringContainsString('echo [2/2] Zoom', $content);
+        $this->assertStringContainsString('start "" /wait "%WS_TARGET%" /VERYSILENT', $content);
+        $this->assertStringContainsString(':fail_2', $content);
+        $this->assertStringNotContainsString('Chrome', $content);
+        $this->assertStringNotContainsString('Cortex XDR', $content);
+        $this->assertStringContainsString('attachment; filename="Install-2-aplikasi.cmd"', $response->headers->get('Content-Disposition'));
+
+        $adminContent = $this->actingAs(User::factory()->create())
+            ->get('/install-all?'.http_build_query(['apps' => ['cortex-xdr']]))
+            ->assertOk()
+            ->getContent();
+        $this->assertStringContainsString('echo [1/1] Cortex XDR', $adminContent);
+    }
+
+    public function test_bundle_needs_at_least_one_visible_app(): void
+    {
+        Installer::factory()->create(['slug' => 'cortex-xdr']);
+
+        $this->getJson('/install-all')->assertUnprocessable()->assertJsonValidationErrors('apps');
+        $this->get('/install-all?apps[]=cortex-xdr')->assertNotFound();
+    }
+
     public function test_private_installer_launcher_is_admin_only(): void
     {
         Installer::factory()->create(['slug' => 'cortex-xdr']);

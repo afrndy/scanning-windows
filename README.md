@@ -262,8 +262,8 @@ Untuk `.zip`, isi **File yang dijalankan** dengan path di dalam zip, misalnya `s
 
 **Yang terjadi di PC klien**
 
-1. User klik **Install**, file `Install-nama.cmd` terunduh.
-2. Launcher meminta hak administrator (UAC).
+1. User mencentang aplikasi lalu klik **Install Semua**, atau klik **Install ini saja** pada satu aplikasi. File `.cmd` terunduh.
+2. Launcher meminta hak administrator (UAC) satu kali, lalu memasang aplikasi satu per satu. Bila satu gagal, aplikasi berikutnya tetap dipasang, dan ringkasan berhasil/gagal tampil di akhir.
 3. Installer diunduh lewat link bertanda tangan yang berlaku `INSTALLER_LINK_TTL` jam, lalu dicek SHA-256-nya.
 4. Instalasi berjalan silent. Kode keluar `0` berarti sukses, `3010`/`1641` berarti sukses tapi PC perlu restart. Kode lain ditampilkan di jendela.
 5. Folder sementara di `%TEMP%` dihapus.

@@ -95,19 +95,25 @@
         </div>
 
         @if ($installers->isNotEmpty())
-            <div class="card">
-                <div class="card-header">
-                    <h5 class="card-title mb-0"><i class="ri-install-line align-middle me-1"></i> Instalasi Aplikasi</h5>
+            <form class="card" method="GET" action="{{ route('installers.bundle') }}" id="install-all-form">
+                <div class="card-header d-flex flex-wrap align-items-center gap-2">
+                    <h5 class="card-title mb-0 flex-grow-1"><i class="ri-install-line align-middle me-1"></i> Instalasi Aplikasi</h5>
+                    <button type="submit" class="btn btn-success btn-sm" id="install-all-button">
+                        <i class="ri-download-2-line me-1"></i> Install Semua (<span id="install-all-count">{{ $installers->count() }}</span>)
+                    </button>
                 </div>
                 <div class="card-body">
                     <p class="text-muted mb-3">
-                        Klik <strong>Install</strong>, lalu buka file <code>Install-xxx.cmd</code> dari folder Downloads dan pilih <strong>Yes</strong> saat Windows meminta izin administrator. Instalasi berjalan otomatis.
+                        Centang aplikasi yang mau dipasang, klik <strong>Install Semua</strong>, lalu buka file <code>.cmd</code> dari folder Downloads dan pilih <strong>Yes</strong> sekali saat Windows meminta izin administrator. Semua aplikasi dipasang berurutan secara otomatis.
                     </p>
                     <div class="row g-3">
                         @foreach ($installers as $installer)
                             <div class="col-sm-6 col-lg-4">
                                 <div class="border rounded p-3 h-100 d-flex flex-column">
-                                    <h6 class="mb-1">{{ $installer->name }}</h6>
+                                    <div class="form-check mb-1">
+                                        <input class="form-check-input" type="checkbox" name="apps[]" value="{{ $installer->slug }}" id="app-{{ $installer->slug }}" checked>
+                                        <label class="form-check-label h6 mb-0" for="app-{{ $installer->slug }}">{{ $installer->name }}</label>
+                                    </div>
                                     <p class="text-muted fs-12 mb-2">
                                         {{ $installer->version ? 'Versi '.$installer->version.' · ' : '' }}{{ $installer->humanFileSize() }}
                                     </p>
@@ -115,14 +121,14 @@
                                         <p class="text-muted fs-12 mb-2">{{ $installer->description }}</p>
                                     @endif
                                     <a href="{{ route('installers.launcher', $installer) }}" class="btn btn-soft-success btn-sm mt-auto">
-                                        <i class="ri-download-2-line me-1"></i> Install
+                                        <i class="ri-download-2-line me-1"></i> Install ini saja
                                     </a>
                                 </div>
                             </div>
                         @endforeach
                     </div>
                 </div>
-            </div>
+            </form>
         @endif
 
     </div>

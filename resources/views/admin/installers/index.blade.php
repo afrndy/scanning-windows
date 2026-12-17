@@ -14,6 +14,11 @@
 <div class="card">
     <div class="card-header align-items-center d-flex flex-wrap gap-2">
         <h4 class="card-title mb-0 flex-grow-1">Daftar Installer</h4>
+        @if ($installers->isNotEmpty())
+            <a href="{{ route('installers.bundle', ['apps' => $installers->pluck('slug')->all()]) }}" class="btn btn-soft-success btn-sm">
+                <i class="ri-download-2-line me-1"></i> Install Semua ({{ $installers->count() }})
+            </a>
+        @endif
         <a href="{{ route('admin.installers.create') }}" class="btn btn-primary btn-sm">
             <i class="ri-add-line me-1"></i> Tambah Installer
         </a>
