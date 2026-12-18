@@ -111,6 +111,10 @@
                     <p class="text-muted mb-3">
                         Centang aplikasi yang mau dipasang, klik <strong>Install Semua</strong>, lalu buka file <code>.cmd</code> dari folder Downloads dan pilih <strong>Yes</strong> sekali saat Windows meminta izin administrator. Semua aplikasi dipasang berurutan secara otomatis.
                     </p>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="install-select-all" checked>
+                        <label class="form-check-label fw-medium" for="install-select-all">Centang semua</label>
+                    </div>
                     {{-- 3 rows of cards visible (sized by winscan-home.js); the rest scrolls. --}}
                     <div class="position-relative overflow-y-auto overflow-x-hidden" id="installer-grid" data-visible-grid-rows="3">
                     <div class="row g-3">

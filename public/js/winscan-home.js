@@ -283,13 +283,21 @@
     var count = document.getElementById('install-all-count');
     var boxes = form.querySelectorAll('input[name="apps[]"]');
 
+    var selectAll = document.getElementById('install-select-all');
+
     function update() {
         var ticked = Array.prototype.filter.call(boxes, function (box) { return box.checked; }).length;
         count.textContent = ticked;
         button.disabled = ticked === 0;
+        selectAll.checked = ticked === boxes.length;
+        selectAll.indeterminate = ticked > 0 && ticked < boxes.length;
     }
 
     boxes.forEach(function (box) { box.addEventListener('change', update); });
+    selectAll.addEventListener('change', function () {
+        boxes.forEach(function (box) { box.checked = selectAll.checked; });
+        update();
+    });
     update();
 
     // Card grid: show the first N rows of cards, scroll the rest. Rows depend on screen width, so measure.
