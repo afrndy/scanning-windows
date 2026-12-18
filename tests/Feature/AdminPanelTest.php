@@ -62,7 +62,7 @@ class AdminPanelTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_dashboard_lists_computers_with_status_and_diagnosis(): void
+    public function test_dashboard_lists_computers_with_status_and_detail_link_without_diagnosis(): void
     {
         $problemLog = ScanLog::factory()->problem('Aplikasi EXCEL sedang hang.')->create();
         $problemLog->computer->update(['status' => HealthStatus::Problem, 'problem_count' => 1, 'ip_address' => '10.1.1.7']);
@@ -77,7 +77,9 @@ class AdminPanelTest extends TestCase
             ->assertSee($problemLog->computer->hostname)
             ->assertSee('10.1.1.7')
             ->assertSee('PROBLEM')
-            ->assertSee('Aplikasi EXCEL sedang hang.');
+            ->assertSee('Detail')
+            ->assertSee(route('admin.computers.show', $problemLog->computer), false)
+            ->assertDontSee('Aplikasi EXCEL sedang hang.');
     }
 
     public function test_computer_detail_shows_metrics_lists_and_history(): void

@@ -77,23 +77,20 @@
                 </div>
             </div>
             <div class="card-body p-0">
-                {{-- 3 rows visible (sized by winscan-admin.js); the rest scrolls under a fixed header. --}}
-                <div class="table-responsive" data-visible-rows="3">
+                {{-- 10 rows visible (sized by winscan-admin.js); the rest scrolls under a fixed header. --}}
+                <div class="table-responsive" data-visible-rows="10">
                     <table class="table table-hover table-nowrap align-middle mb-0 table-clickable" id="computer-table">
                         <thead class="table-light text-muted sticky-top">
                             <tr>
                                 <th scope="col">Nama PC</th>
                                 <th scope="col">IP Address</th>
                                 <th scope="col">Status</th>
-                                <th scope="col">Problems</th>
-                                <th scope="col">Warnings</th>
-                                <th scope="col">Recommendations</th>
                                 <th scope="col">Scan Terakhir</th>
+                                <th scope="col" class="text-end">Aksi</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse ($computers as $computer)
-                                @php($scan = $computer->latestScanLog)
                                 <tr data-href="{{ route('admin.computers.show', $computer) }}"
                                     data-status="{{ $computer->status->value }}"
                                     data-search="{{ strtolower($computer->hostname.' '.$computer->ip_address) }}">
@@ -103,17 +100,19 @@
                                     </td>
                                     <td>{{ $computer->ip_address ?? '-' }}</td>
                                     <td>@include('admin.partials.status-badge', ['status' => $computer->status])</td>
-                                    <td class="text-wrap">@include('admin.partials.short-list', ['items' => $scan?->problems ?? [], 'class' => 'text-danger-emphasis'])</td>
-                                    <td class="text-wrap">@include('admin.partials.short-list', ['items' => $scan?->warnings ?? [], 'class' => 'text-warning-emphasis'])</td>
-                                    <td class="text-wrap">@include('admin.partials.short-list', ['items' => $scan?->recommendations ?? []])</td>
                                     <td>
                                         {{ $computer->last_scanned_at->format('d M Y H:i') }}
                                         <div class="text-muted fs-12">{{ $computer->last_scanned_at->diffForHumans() }}</div>
                                     </td>
+                                    <td class="text-end">
+                                        <a href="{{ route('admin.computers.show', $computer) }}" class="btn btn-soft-primary btn-sm">
+                                            <i class="ri-eye-line me-1"></i> Detail
+                                        </a>
+                                    </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" class="text-center text-muted py-4">Belum ada PC yang di-scan.</td>
+                                    <td colspan="5" class="text-center text-muted py-4">Belum ada PC yang di-scan.</td>
                                 </tr>
                             @endforelse
                         </tbody>

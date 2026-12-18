@@ -21,7 +21,7 @@ class DashboardController extends Controller
             return view('admin.login');
         }
 
-        $computers = Computer::with('latestScanLog')->orderedBySeverity()->get();
+        $computers = Computer::orderedBySeverity()->get();
 
         $statusCounts = collect(HealthStatus::cases())
             ->mapWithKeys(fn (HealthStatus $status) => [$status->value => $computers->where('status', $status)->count()]);
