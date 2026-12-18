@@ -106,16 +106,21 @@
             <div class="card-body p-0">
                 <table class="table table-sm mb-0 fs-12">
                     <tbody>
-                        <tr><td>Chrome Enterprise (.msi)</td><td><code>/qn /norestart</code></td></tr>
-                        <tr><td>Zoom (.msi)</td><td><code>/qn /norestart</code></td></tr>
-                        <tr><td>Cortex XDR (.msi)</td><td><code>/qn /norestart</code></td></tr>
-                        <tr><td>UltraViewer (.exe)</td><td><code>/VERYSILENT /SUPPRESSMSGBOXES /NORESTART</code></td></tr>
-                        <tr><td>Office (.zip berisi setup.exe ODT + configuration.xml)</td><td>File: <code>setup.exe</code><br><code>/configure configuration.xml</code></td></tr>
+                        <tr class="table-light"><td colspan="2"><strong>.msi</strong> — selalu <code>/qn /norestart</code></td></tr>
+                        <tr><td>Chrome Enterprise</td><td><code>/qn /norestart</code></td></tr>
+                        <tr><td>Cortex XDR</td><td><code>/qn /norestart</code></td></tr>
+                        <tr><td>Rust Desk</td><td><code>/qn /norestart</code></td></tr>
+                        <tr class="table-light"><td colspan="2"><strong>.exe</strong> — beda tiap vendor, tidak pernah <code>/qn</code></td></tr>
+                        <tr><td>7-Zip (NSIS)</td><td><code>/S</code></td></tr>
+                        <tr><td>UltraViewer (Inno Setup)</td><td><code>/VERYSILENT /SUPPRESSMSGBOXES /NORESTART</code></td></tr>
+                        <tr class="table-light"><td colspan="2"><strong>.zip</strong></td></tr>
+                        <tr><td>Office (ODT: setup.exe + configuration.xml)</td><td>File: <code>setup.exe</code><br><code>/configure configuration.xml</code></td></tr>
                     </tbody>
                 </table>
             </div>
             <div class="card-footer text-muted fs-12">
-                Cek dokumentasi vendor bila installer menolak argumen. Karakter <code>&amp; | &lt; &gt; ^ % !</code> tidak diizinkan.
+                <p class="mb-1">Zoom, Chrome, Cortex, Rust Desk punya versi <strong>.msi</strong> — pakai itu agar gampang.</p>
+                <p class="mb-0">Tidak tahu argumen .exe? Jalankan <code>namafile.exe /?</code>, atau cari "nama app silent install". Karakter <code>&amp; | &lt; &gt; ^ % !</code> tidak diizinkan.</p>
             </div>
         </div>
     </div>
