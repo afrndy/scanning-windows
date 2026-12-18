@@ -106,14 +106,14 @@
             <div class="card-body p-0">
                 <table class="table table-sm mb-0 fs-12">
                     <tbody>
-                        <tr class="table-light"><td colspan="2"><strong>.msi</strong> — selalu <code>/qn /norestart</code></td></tr>
+                        <tr class="table-light"><td colspan="2">Kalau file <strong>.msi</strong>, isi <code>/qn /norestart</code> (sama untuk semua .msi)</td></tr>
                         <tr><td>Chrome Enterprise</td><td><code>/qn /norestart</code></td></tr>
                         <tr><td>Cortex XDR</td><td><code>/qn /norestart</code></td></tr>
                         <tr><td>Rust Desk</td><td><code>/qn /norestart</code></td></tr>
-                        <tr class="table-light"><td colspan="2"><strong>.exe</strong> — beda tiap vendor, tidak pernah <code>/qn</code></td></tr>
-                        <tr><td>7-Zip (NSIS)</td><td><code>/S</code></td></tr>
-                        <tr><td>UltraViewer (Inno Setup)</td><td><code>/VERYSILENT /SUPPRESSMSGBOXES /NORESTART</code></td></tr>
-                        <tr class="table-light"><td colspan="2"><strong>.zip</strong></td></tr>
+                        <tr class="table-light"><td colspan="2">Kalau file <strong>.exe</strong>, argumennya beda tiap aplikasi. Jangan isi <code>/qn</code> — .exe tidak mengerti itu.</td></tr>
+                        <tr><td>7-Zip</td><td><code>/S</code></td></tr>
+                        <tr><td>UltraViewer</td><td><code>/VERYSILENT /SUPPRESSMSGBOXES /NORESTART</code></td></tr>
+                        <tr class="table-light"><td colspan="2">Kalau file <strong>.zip</strong></td></tr>
                         <tr><td>Office (ODT: setup.exe + configuration.xml)</td><td>File: <code>setup.exe</code><br><code>/configure configuration.xml</code></td></tr>
                     </tbody>
                 </table>
