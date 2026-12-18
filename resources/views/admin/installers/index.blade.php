@@ -19,9 +19,10 @@
         </a>
     </div>
     <div class="card-body p-0">
-        <div class="table-responsive">
+        {{-- About 5 rows tall; the rest scrolls under a fixed header. --}}
+        <div class="table-responsive" style="max-height: 27rem;">
             <table class="table table-nowrap align-middle mb-0">
-                <thead class="table-light text-muted">
+                <thead class="table-light text-muted sticky-top">
                     <tr>
                         <th scope="col">Aplikasi</th>
                         <th scope="col">File</th>
