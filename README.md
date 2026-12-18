@@ -74,7 +74,47 @@ Catatan:
 
 - Folder `resources/scripts` di-mount read-only. Setelah `WinScan.ps1` ditandatangani ulang, perubahan langsung terpakai tanpa build ulang.
 - Aset di `public/` masuk ke image saat build. Setelah mengubah aset, jalankan `docker compose up -d --build`.
-- Container hanya melayani HTTP. Untuk HTTPS, pasang reverse proxy di depannya.
+- Secara default container hanya melayani HTTP. HTTPS bisa dinyalakan, lihat bawah.
+
+### HTTPS (opsional)
+
+HTTPS berguna bila firewall jaringan memblokir upload installer `.exe`/`.msi` lewat HTTP: isi file tidak bisa dibaca firewall bila lewat HTTPS.
+
+1. Siapkan sertifikat untuk nama server, misalnya `winscan.kantor.id`, yang mengarah ke IP server lewat DNS internal. Sertifikat wildcard tidak berlaku untuk alamat IP.
+2. Simpan sertifikat (lengkap dengan intermediate/chain) dan private key di folder proyek:
+
+   ```bash
+   mkdir -p docker/nginx/certs
+   # docker/nginx/certs/server.crt  sertifikat + chain
+   # docker/nginx/certs/server.key  private key
+   chmod 600 docker/nginx/certs/server.key
+   ```
+
+   Folder ini masuk `.gitignore` dan `.dockerignore`, jadi tidak ikut ke git atau image.
+3. Tambahkan ke `.env`, agar setiap `docker compose` otomatis memakai file HTTPS:
+
+   ```bash
+   echo "COMPOSE_FILE=docker-compose.yml:docker-compose.ssl.yml" >> .env
+   ```
+
+   Tanpa baris ini, `docker compose up -d --build` biasa membuat ulang container `web` tanpa HTTPS, dan port HTTPS hilang. Bisa juga selalu menulis `-f docker-compose.yml -f docker-compose.ssl.yml`.
+4. Bila port 443 sudah dipakai aplikasi lain (error *"port is already allocated"*), pakai port lain:
+
+   ```bash
+   echo "APP_SSL_PORT=8443" >> .env
+   ```
+
+5. Jalankan, lalu cek kolom PORTS berisi `0.0.0.0:8443->443` (atau `443->443`):
+
+   ```bash
+   docker compose up -d --build
+   docker compose ps web
+   docker compose logs web --tail 20
+   ```
+
+6. Buka `https://winscan.kantor.id:8443/` (tanpa `:8443` bila memakai port 443). Membuka lewat alamat IP tetap jalan, tapi browser menandai "Not Secure" karena nama di sertifikat tidak cocok.
+
+Port HTTP (`APP_PORT`) tetap jalan. PC klien harus memercayai sertifikatnya. Sertifikat dari CA publik sudah dipercaya Windows; sertifikat buatan sendiri harus dipasang dulu di Trusted Root PC klien, atau launcher gagal mengunduh.
 
 ## Instalasi tanpa Docker
 
@@ -211,6 +251,7 @@ Variabel `.env` khusus aplikasi ini:
 | `SCANNER_EXECUTION_POLICY` | `AllSigned` | `AllSigned` untuk produksi. `Bypass` hanya untuk uji dengan skrip belum ditandatangani. |
 | `APP_TIMEZONE` | `UTC` | Contoh: `Asia/Jakarta`. |
 | `APP_PORT` | `80` | Port host untuk container `web` (Docker). |
+| `APP_SSL_PORT` | `443` | Port host HTTPS, hanya bila memakai `docker-compose.ssl.yml`. |
 | `DB_ROOT_PASSWORD` | kosong | Password root MySQL (Docker). |
 | `INSTALLER_MAX_UPLOAD_MB` | `4096` | Ukuran maksimal file installer. Docker sudah diatur sampai 4 GB; tanpa Docker, naikkan juga `upload_max_filesize`, `post_max_size` di PHP dan batas body di web server. |
 | `INSTALLER_LINK_TTL` | `24` | Jam berlakunya link unduhan di dalam launcher instalasi. |
@@ -224,6 +265,8 @@ Batas angka rule engine (CPU, RAM, sisa disk, uptime, jumlah hang berulang, dan 
 1. Buka halaman utama, klik **Scan Now**. File `WinScan-xxxxxxxx.cmd` terunduh.
 2. Buka file tersebut dari folder Downloads. Jendela konsol menampilkan progres 0-100%.
 3. Biarkan browser terbuka. Hasil diagnosis muncul otomatis setelah upload selesai.
+
+Klik **Batal Scan** untuk berhenti menunggu dan mulai dari awal. Tombol ini hanya menghentikan halaman web; jendela konsol yang sudah berjalan tetap lanjut sampai ditutup.
 
 Skrip hanya membaca data dan tidak mengubah apa pun di PC: info OS, IP, CPU, RAM, disk logis dan fisik, proses teratas, aplikasi hang, service Automatic yang berhenti, serta Event Log.
 
@@ -269,6 +312,9 @@ Untuk `.zip`, isi **File yang dijalankan** dengan path di dalam zip, misalnya `s
 5. Folder sementara di `%TEMP%` dihapus.
 
 Argumen silent tidak boleh berisi `& | < > ^ % !`, karena ditulis ke dalam file batch.
+
+Argumen `/qn /norestart` hanya untuk `.msi`. Installer `.exe` tanpa argumen akan tampil dengan jendela biasa; cari argumen silent di dokumentasi vendor, atau pakai versi `.msi` bila tersedia.
+
 ## Endpoint API
 
 | Method | Path | Akses | Fungsi |
@@ -292,6 +338,10 @@ Argumen silent tidak boleh berisi `& | < > ^ % !`, karena ditulis ke dalam file 
 | Upload gagal: *"Sesi scan sudah dipakai atau kedaluwarsa"* | Launcher lama dijalankan lagi, atau lebih dari `SCANNER_SESSION_TTL` menit. Klik Scan Now lagi. |
 | Upload gagal dari PC lain, tapi lancar di server | Launcher berisi `127.0.0.1`/`localhost`. Isi `SCANNER_PUBLIC_URL` dengan alamat LAN server. |
 | Upload gagal lewat HTTPS | CA sertifikat HTTPS internal belum dipercaya di PC klien. |
+| Upload installer di admin macet di beberapa ratus KB | Firewall/IPS jaringan memblokir upload `.exe`/`.msi` lewat HTTP. Upload lewat [HTTPS](#https-opsional), atau minta pengecualian untuk alamat server ke admin jaringan. |
+| HTTPS: *"port is already allocated"* | Port 443 sudah dipakai di server. Isi `APP_SSL_PORT=8443` di `.env`. |
+| HTTPS: *"Unable to connect"* setelah `docker compose up` | Container `web` dibuat ulang tanpa `docker-compose.ssl.yml`. Isi `COMPOSE_FILE=docker-compose.yml:docker-compose.ssl.yml` di `.env`, lalu `docker compose up -d`. |
+| `git pull`: *"local changes would be overwritten"* / *"untracked working tree files"* | File di server diubah atau dibuat manual. Bila isinya sama dengan repo: `git checkout -- <file>` untuk file yang diubah, hapus file untracked yang disebut, lalu `git pull` lagi. |
 | Halaman tampil tanpa gaya | Browser gagal memuat `/vendor/bootstrap/bootstrap.min.css`. Docker: build ulang image `web` (`docker compose up -d --build`), lalu Ctrl+F5. |
 | Perubahan `.env` tidak terpakai | Tanpa Docker: `php artisan config:clear`. Docker: `docker compose up -d --force-recreate app scheduler` (config di-cache saat container start). |
 | `MissingAppKeyException` / *"No application encryption key has been specified"* | Docker: `git pull`, lalu `docker compose up -d --build` (key dibuat otomatis). Tanpa Docker: `php artisan key:generate`, lalu `php artisan config:cache`. |
