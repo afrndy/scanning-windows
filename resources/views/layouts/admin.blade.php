@@ -71,7 +71,7 @@
 
 <script src="{{ asset('vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ asset('vendor/apexcharts/apexcharts.min.js') }}"></script>
-<script src="{{ asset('js/winscan-admin.js') }}"></script>
+<script src="{{ asset('js/winscan-admin.js') }}?v={{ filemtime(public_path('js/winscan-admin.js')) }}"></script>
 @stack('scripts')
 </body>
 </html>

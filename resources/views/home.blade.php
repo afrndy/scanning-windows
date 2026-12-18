@@ -148,5 +148,5 @@
 @endsection
 
 @push('scripts')
-<script src="{{ asset('js/winscan-home.js') }}"></script>
+<script src="{{ asset('js/winscan-home.js') }}?v={{ filemtime(public_path('js/winscan-home.js')) }}"></script>
 @endpush

@@ -299,6 +299,8 @@
         update();
     });
     update();
+    // Back/forward or reload can restore old tick states after this script ran: re-sync then.
+    window.addEventListener('pageshow', update);
 
     // Card grid: show the first N rows of cards, scroll the rest. Rows depend on screen width, so measure.
     var grid = document.getElementById('installer-grid');

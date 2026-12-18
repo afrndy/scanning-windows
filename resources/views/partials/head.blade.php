@@ -4,4 +4,4 @@
 <title>@yield('title') | {{ config('app.name') }}</title>
 <link href="{{ asset('vendor/bootstrap/bootstrap.min.css') }}" rel="stylesheet">
 <link href="{{ asset('vendor/remixicon/remixicon.css') }}" rel="stylesheet">
-<link href="{{ asset('css/winscan.css') }}" rel="stylesheet">
+<link href="{{ asset('css/winscan.css') }}?v={{ filemtime(public_path('css/winscan.css')) }}" rel="stylesheet">
