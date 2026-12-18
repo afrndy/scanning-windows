@@ -291,4 +291,25 @@
 
     boxes.forEach(function (box) { box.addEventListener('change', update); });
     update();
+
+    // Card grid: show the first N rows of cards, scroll the rest. Rows depend on screen width, so measure.
+    var grid = document.getElementById('installer-grid');
+
+    function fitGridRows() {
+        var limit = parseInt(grid.dataset.visibleGridRows, 10);
+        var rowTops = [];
+        var height = 0;
+
+        // offsetTop is relative to the grid (position-relative), so scrolling does not change it.
+        Array.prototype.forEach.call(grid.querySelectorAll('.row > *'), function (col) {
+            if (rowTops.indexOf(col.offsetTop) === -1) rowTops.push(col.offsetTop);
+            if (rowTops.indexOf(col.offsetTop) < limit) height = Math.max(height, col.offsetTop + col.offsetHeight);
+        });
+
+        grid.style.maxHeight = rowTops.length > limit ? Math.ceil(height) + 'px' : '';
+    }
+
+    fitGridRows();
+    window.addEventListener('load', fitGridRows);
+    window.addEventListener('resize', fitGridRows);
 })();
