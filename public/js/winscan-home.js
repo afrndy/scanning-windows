@@ -12,11 +12,19 @@
     var errorBox = document.getElementById('scan-error');
     var redownload = document.getElementById('redownload');
     var resultBox = document.getElementById('scan-result');
+    var cancelButton = document.getElementById('scan-cancel');
 
     var pollTimer = null;
     var tickTimer = null;
     var startedAt = null;
     var current = null;
+    // Bumped on cancel so a session request still in flight is ignored when it returns.
+    var runId = 0;
+
+    function setScanning(scanning) {
+        button.disabled = scanning;
+        cancelButton.classList.toggle('d-none', !scanning);
+    }
 
     function storage(action, value) {
         try {
@@ -101,12 +109,14 @@
     }
 
     function poll() {
-        fetch(current.status_url, { headers: { Accept: 'application/json' } })
+        var session = current;
+        fetch(session.status_url, { headers: { Accept: 'application/json' } })
             .then(function (response) {
                 if (!response.ok) throw new Error('Server membalas HTTP ' + response.status);
                 return response.json();
             })
             .then(function (data) {
+                if (session !== current) return;
                 if (data.status === 'completed') {
                     finish(data.result);
                 } else if (data.status === 'expired') {
@@ -116,10 +126,11 @@
                     setProgress(100, false);
                     setBadge(statusBadge, 'EXPIRED', 'danger');
                     showError('Sesi kedaluwarsa sebelum hasil diterima. Klik Scan Now untuk mencoba lagi.');
-                    button.disabled = false;
+                    setScanning(false);
                 }
             })
             .catch(function (error) {
+                if (session !== current) return;
                 showError('Gagal mengecek status: ' + error.message + '. Mencoba lagi...');
             });
     }
@@ -132,7 +143,7 @@
         markStep('done', 'done');
         setProgress(100, false);
         setBadge(statusBadge, 'COMPLETED', 'success');
-        button.disabled = false;
+        setScanning(false);
         renderResult(result);
     }
 
@@ -203,7 +214,8 @@
     }
 
     button.addEventListener('click', function () {
-        button.disabled = true;
+        var thisRun = ++runId;
+        setScanning(true);
         startedAt = Date.now();
         progressCard.classList.remove('d-none');
         errorBox.classList.add('d-none');
@@ -219,17 +231,33 @@
                 return response.json();
             })
             .then(function (session) {
+                if (thisRun !== runId) return;
                 storage('set', session);
                 setProgress(25, true);
                 downloadLauncher(session.script_url);
                 startPolling(session);
             })
             .catch(function (error) {
+                if (thisRun !== runId) return;
                 markStep('session', 'failed');
                 setProgress(0, false);
                 showError('Gagal membuat sesi scan: ' + error.message);
-                button.disabled = false;
+                setScanning(false);
             });
+    });
+
+    cancelButton.addEventListener('click', function () {
+        if (!window.confirm('Batalkan scan ini? Hasil scan yang sedang berjalan tidak akan ditampilkan.')) return;
+        runId++;
+        stopTimers();
+        storage('clear');
+        current = null;
+        startedAt = null;
+        progressCard.classList.add('d-none');
+        errorBox.classList.add('d-none');
+        redownload.classList.add('d-none');
+        setProgress(0, false);
+        setScanning(false);
     });
 
     redownload.addEventListener('click', function (event) {
@@ -239,7 +267,7 @@
 
     var saved = storage('get');
     if (saved && saved.session_id && new Date(saved.expires_at) > new Date()) {
-        button.disabled = true;
+        setScanning(true);
         startPolling(saved);
     }
 })();

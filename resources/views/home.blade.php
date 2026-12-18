@@ -26,6 +26,11 @@
                                 data-session-url="{{ route('api.session') }}">
                             <i class="ri-radar-line align-middle me-1"></i> Scan Now
                         </button>
+                        <div>
+                            <button type="button" id="scan-cancel" class="btn btn-soft-danger mt-2 d-none">
+                                <i class="ri-close-circle-line align-middle me-1"></i> Batal Scan
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
