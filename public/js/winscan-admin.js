@@ -23,7 +23,7 @@
     // Scroll box exactly N rows tall: header + first N body rows, measured (row heights vary).
     function fitVisibleRows() {
         document.querySelectorAll('[data-visible-rows]').forEach(function (box) {
-            var rows = box.querySelectorAll('tbody > tr');
+            var rows = box.querySelectorAll('tbody > tr:not(.d-none)');
             var limit = parseInt(box.dataset.visibleRows, 10);
             if (rows.length <= limit) {
                 box.style.maxHeight = '';
@@ -121,6 +121,7 @@
             var matchesTerm = !term || row.dataset.search.indexOf(term) !== -1;
             row.classList.toggle('d-none', !(matchesStatus && matchesTerm));
         });
+        fitVisibleRows();
     }
 
     search.addEventListener('input', applyFilter);

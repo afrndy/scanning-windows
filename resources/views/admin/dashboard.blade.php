@@ -77,9 +77,10 @@
                 </div>
             </div>
             <div class="card-body p-0">
-                <div class="table-responsive">
+                {{-- 3 rows visible (sized by winscan-admin.js); the rest scrolls under a fixed header. --}}
+                <div class="table-responsive" data-visible-rows="3">
                     <table class="table table-hover table-nowrap align-middle mb-0 table-clickable" id="computer-table">
-                        <thead class="table-light text-muted">
+                        <thead class="table-light text-muted sticky-top">
                             <tr>
                                 <th scope="col">Nama PC</th>
                                 <th scope="col">IP Address</th>
