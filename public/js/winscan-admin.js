@@ -20,6 +20,25 @@
         });
     });
 
+    // Scroll box exactly N rows tall: header + first N body rows, measured (row heights vary).
+    function fitVisibleRows() {
+        document.querySelectorAll('[data-visible-rows]').forEach(function (box) {
+            var rows = box.querySelectorAll('tbody > tr');
+            var limit = parseInt(box.dataset.visibleRows, 10);
+            if (rows.length <= limit) {
+                box.style.maxHeight = '';
+                return;
+            }
+            var head = box.querySelector('thead');
+            var height = head ? head.offsetHeight : 0;
+            for (var i = 0; i < limit; i++) height += rows[i].offsetHeight;
+            box.style.maxHeight = height + 'px';
+        });
+    }
+    fitVisibleRows();
+    window.addEventListener('load', fitVisibleRows);
+    window.addEventListener('resize', fitVisibleRows);
+
     function readJson(id) {
         var el = document.getElementById(id);
         return el ? JSON.parse(el.textContent) : null;

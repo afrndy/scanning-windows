@@ -19,8 +19,8 @@
         </a>
     </div>
     <div class="card-body p-0">
-        {{-- About 5 rows tall; the rest scrolls under a fixed header. --}}
-        <div class="table-responsive" style="max-height: 27rem;">
+        {{-- 5 rows visible (sized by winscan-admin.js); the rest scrolls under a fixed header. --}}
+        <div class="table-responsive" data-visible-rows="5">
             <table class="table table-nowrap align-middle mb-0">
                 <thead class="table-light text-muted sticky-top">
                     <tr>
