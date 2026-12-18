@@ -16,3 +16,4 @@ tests
 docker-compose.yml
 *.cer
 *.pfx
+docker/nginx/certs

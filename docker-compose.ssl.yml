@@ -1,0 +1,9 @@
+# Optional HTTPS. Put server.crt (full chain) and server.key in docker/nginx/certs, then:
+#   docker compose -f docker-compose.yml -f docker-compose.ssl.yml up -d --build
+services:
+  web:
+    ports:
+      - "${APP_SSL_PORT:-443}:443"
+    volumes:
+      - ./docker/nginx/ssl.conf:/etc/nginx/conf.d/ssl.conf:ro
+      - ./docker/nginx/certs:/etc/nginx/certs:ro
