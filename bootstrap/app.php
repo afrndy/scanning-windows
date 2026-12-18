@@ -15,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->redirectGuestsTo(fn () => route('admin'));
         $middleware->redirectUsersTo(fn () => route('admin'));
+        // A reverse proxy (e.g. Caddy in another container) reaches the app from a Docker network.
+        // Only those addresses may set X-Forwarded-*; LAN clients cannot fake https or their IP.
+        $middleware->trustProxies(at: ['127.0.0.1', '172.16.0.0/12']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -162,6 +162,33 @@ class InstallerTest extends TestCase
         $this->assertStringContainsString('attachment; filename="Install-google-chrome.cmd"', $response->headers->get('Content-Disposition'));
     }
 
+    public function test_launcher_uses_https_address_from_trusted_reverse_proxy(): void
+    {
+        Installer::factory()->public()->create(['slug' => 'google-chrome']);
+
+        $content = $this->withServerVariables(['REMOTE_ADDR' => '172.18.0.5'])
+            ->withHeaders(['X-Forwarded-Proto' => 'https', 'X-Forwarded-Host' => 'winscan.lpdb.id', 'X-Forwarded-Port' => '443'])
+            ->get('/install/google-chrome')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringContainsString("-Uri 'https://winscan.lpdb.id/install/google-chrome/file?expires=", $content);
+    }
+
+    public function test_launcher_ignores_forwarded_headers_from_lan_clients(): void
+    {
+        Installer::factory()->public()->create(['slug' => 'google-chrome']);
+
+        $content = $this->withServerVariables(['REMOTE_ADDR' => '192.168.6.50'])
+            ->withHeaders(['X-Forwarded-Proto' => 'https', 'X-Forwarded-Host' => 'evil.example'])
+            ->get('/install/google-chrome')
+            ->assertOk()
+            ->getContent();
+
+        $this->assertStringNotContainsString('evil.example', $content);
+        $this->assertStringContainsString("-Uri '".url('/install/google-chrome/file').'?expires=', $content);
+    }
+
     public function test_zip_launcher_extracts_and_runs_entry_file(): void
     {
         Installer::factory()->public()->zip('Office\\setup.exe')->create(['name' => 'Office', 'slug' => 'office']);
