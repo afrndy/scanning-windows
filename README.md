@@ -116,6 +116,17 @@ HTTPS berguna bila firewall jaringan memblokir upload installer `.exe`/`.msi` le
 
 Port HTTP (`APP_PORT`) tetap jalan. PC klien harus memercayai sertifikatnya. Sertifikat dari CA publik sudah dipercaya Windows; sertifikat buatan sendiri harus dipasang dulu di Trusted Root PC klien, atau launcher gagal mengunduh.
 
+### Memperbarui server
+
+Di folder proyek pada server:
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+Bila `COMPOSE_FILE` sudah diisi di `.env`, HTTPS ikut jalan. Setelah itu tekan Ctrl+F5 di browser agar CSS/JS baru terpakai. Jangan ubah file repo langsung di server; `git pull` akan menolak bila ada perubahan lokal (lihat [Troubleshooting](#troubleshooting)).
+
 ## Instalasi tanpa Docker
 
 ```powershell
@@ -293,12 +304,17 @@ Menu **Instalasi Aplikasi** di `/admin` menyimpan installer di server (`storage/
 2. Unggah file `.msi`, `.exe`, atau `.zip`, lalu isi argumen silent.
 3. Nyalakan **Tampilkan di halaman user** bila semua orang boleh memasang sendiri. Bila mati, hanya admin yang login yang bisa mengunduh.
 
+Daftar installer di admin menampilkan sekitar 5 baris; sisanya di-scroll. Tombol **Install Semua** hanya ada di halaman user.
+
+Bila upload macet di beberapa ratus KB, firewall jaringan kemungkinan memblokir file `.exe`/`.msi` lewat HTTP. Upload lewat [HTTPS](#https-opsional).
+
 | Aplikasi | File | Argumen silent |
 |---|---|---|
 | Google Chrome | Chrome Enterprise `.msi` | kosong (default `/qn /norestart`) |
 | Zoom | `ZoomInstallerFull.msi` | kosong |
 | Cortex XDR | `.msi` dari tenant Cortex kantor | kosong |
 | UltraViewer | `.exe` | `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` |
+| 7-Zip | `.exe` | `/S` |
 | Microsoft Office | `.zip` berisi `setup.exe` (Office Deployment Tool), `configuration.xml`, dan folder `Office` hasil `setup.exe /download` | File yang dijalankan: `setup.exe`, argumen: `/configure configuration.xml` |
 
 Untuk `.zip`, isi **File yang dijalankan** dengan path di dalam zip, misalnya `setup.exe` atau `Office\setup.exe`. Launcher pindah ke folder file itu sebelum menjalankannya, jadi `configuration.xml` cukup ditulis tanpa path.
